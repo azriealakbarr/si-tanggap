@@ -6,9 +6,26 @@ import type { RegionStatus, SimulationState } from "@/lib/engine/types";
 /** Display ceiling for R so Infinity never reaches serialized client props. */
 const R_CEILING = 9.99;
 
-function displayR(r: number): number {
+export function displayR(r: number): number {
   if (!Number.isFinite(r)) return R_CEILING;
   return Math.round(Math.min(Math.max(r, 0), R_CEILING) * 100) / 100;
+}
+
+type SlaSnapshot = {
+  status: "WATCH" | "CRISIS";
+  remainingHours: number | null;
+  closedInHours: number | null;
+} | null;
+
+/** Open SLA countdown or closure duration at the current simulation hour. */
+export function slaSnapshot(sim: SimulationState): SlaSnapshot {
+  const { sla } = sim;
+  if (!sla) return null;
+  return {
+    status: sla.status,
+    remainingHours: sla.doneAt === null ? Math.max(0, sla.deadlineAt - sim.t) : null,
+    closedInHours: sla.doneAt === null ? null : sla.doneAt - sla.startAt,
+  };
 }
 
 export interface SceneSnapshot {
@@ -24,18 +41,14 @@ export interface SceneSnapshot {
   coverHours: number;
   queueMinutes: number;
   crisisLock: boolean;
-  sla: {
-    status: "WATCH" | "CRISIS";
-    remainingHours: number | null;
-    closedInHours: number | null;
-  } | null;
+  sla: SlaSnapshot;
 }
 
 function snapshot(
   sim: SimulationState,
   scene: { id: string; label: string; summary: string },
 ): SceneSnapshot {
-  const { region, sla } = sim;
+  const { region } = sim;
   return {
     ...scene,
     simHour: sim.t,
@@ -47,13 +60,7 @@ function snapshot(
     coverHours: Math.round(region.coverHours * 10) / 10,
     queueMinutes: Math.round(region.queueMinutes),
     crisisLock: sim.crisisMode.active,
-    sla: sla
-      ? {
-          status: sla.status,
-          remainingHours: sla.doneAt === null ? Math.max(0, sla.deadlineAt - sim.t) : null,
-          closedInHours: sla.doneAt === null ? null : sla.doneAt - sla.startAt,
-        }
-      : null,
+    sla: slaSnapshot(sim),
   };
 }
 

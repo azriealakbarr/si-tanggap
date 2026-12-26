@@ -1093,3 +1093,28 @@ export function setCrisisQuota(sim: SimulationState, raw: QuotaConfig): boolean 
   );
   return true;
 }
+
+/** Served regional demand in kL/day under current panic, WFH, and lock factors. */
+export function regionalDemandKLday(sim: SimulationState): number {
+  return sim.dailyDemandKL * servedFactor(demandFactors(sim));
+}
+
+/**
+ * v2 policy toggle: pre-emptive Edge-AI POS lock on WATCH. Enabling it while the
+ * region is already in WATCH activates the lock immediately; disabling it never
+ * lifts an active lock (the lock lifts only on recovery to NORMAL).
+ */
+export function setLockOnWatch(sim: SimulationState, enabled: boolean): void {
+  if (sim.cfg.lockOnWatch === enabled) return;
+  sim.cfg = { ...sim.cfg, lockOnWatch: enabled };
+  addLog(
+    sim,
+    "pos",
+    enabled
+      ? "Pre-emptive Lock on WATCH (v2) enabled via MQTT policy push"
+      : "Pre-emptive Lock on WATCH (v2) disabled; lock engages at CRISIS only",
+  );
+  if (enabled && sim.withSystem && sim.region.status === "WATCH") {
+    activatePosLock(sim, "WATCH");
+  }
+}

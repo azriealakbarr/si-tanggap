@@ -1,0 +1,77 @@
+import type { SimConfig, SimulationState, SpbuState, StockClass } from "./types";
+
+/**
+ * Public-safe station view. Deliberately carries NO tank volume, capacity,
+ * or delivery figures: the Public Risk Portal only discloses categorical
+ * availability plus a queue estimate.
+ */
+export interface PublicStationView {
+  id: number;
+  code: string;
+  name: string;
+  district: string;
+  klass: StockClass;
+  distanceKm: number;
+  queueMinutes: number | null;
+  lat: number;
+  lng: number;
+}
+
+const EARTH_RADIUS_KM = 6371;
+
+function toRad(deg: number): number {
+  return (deg * Math.PI) / 180;
+}
+
+/** Great-circle (haversine) distance in kilometres. */
+export function distanceKm(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * Station queue estimate using the same M/M/1 service model as the regional
+ * queue: rho = trailing 24h sales rate / (base rate x service headroom).
+ * Returns null for empty stations (closed until next delivery).
+ */
+export function stationQueueMinutes(
+  station: Pick<SpbuState, "klass" | "windowSum" | "baseRateKLh">,
+  model: SimConfig["model"],
+): number | null {
+  if (station.klass === "empty") return null;
+  const rho = station.windowSum / 24 / (station.baseRateKLh * model.serviceHeadroom);
+  if (rho >= 1) return model.queueCapMinutes;
+  return Math.min(model.queueCapMinutes, (model.serviceMinutes * rho) / (1 - rho));
+}
+
+/** All stations as public-safe views, sorted nearest-first from the citizen location. */
+export function publicStations(
+  sim: SimulationState,
+  from: { lat: number; lng: number } = sim.cfg.userLocation,
+): PublicStationView[] {
+  return sim.spbu
+    .map((s) => ({
+      id: s.id,
+      code: s.code,
+      name: s.name,
+      district: s.district,
+      klass: s.klass,
+      distanceKm: distanceKm(from, s),
+      queueMinutes: stationQueueMinutes(s, sim.cfg.model),
+      lat: s.lat,
+      lng: s.lng,
+    }))
+    .sort((a, b) => a.distanceKm - b.distanceKm || a.id - b.id);
+}
+
+/** Next fixed official bulletin slot (every `intervalHours`, aligned to 00:00 WIB). */
+export function nextBulletinAt(t: number, intervalHours = 3): number {
+  return (Math.floor(t / intervalHours) + 1) * intervalHours;
+}

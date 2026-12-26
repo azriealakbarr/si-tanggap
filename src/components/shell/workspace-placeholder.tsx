@@ -4,10 +4,12 @@ import { Clock, Lock, ShieldCheck, Unlock } from "lucide-react";
 import { SandboxPill, StatusBadge } from "@/components/status/status-badge";
 import { formatSimClock, formatSlaClock } from "@/lib/telemetry/format";
 import { useWorkspace } from "./workspace-context";
+import { canRunCommand } from "./workspaces";
 
 export function WorkspacePlaceholder() {
   const { workspace, scene, role } = useWorkspace();
-  const authorized = workspace.commandRole === null || workspace.commandRole === role;
+  const authorized =
+    workspace.commandRole === null || canRunCommand(role, [workspace.commandRole]);
 
   const ribbon = [
     { label: "Ratio R = Th / T_ETA", value: scene.r.toFixed(2), mono: true },
@@ -80,7 +82,7 @@ export function WorkspacePlaceholder() {
               {authorized ? (
                 <>
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-normal-fg" aria-hidden="true" />
-                  {workspace.commandRole ? "Authorized" : "Open to all roles"}
+                  {workspace.commandRole ? `Authorized (${role})` : "Open to all roles"}
                 </>
               ) : (
                 <>
@@ -96,31 +98,33 @@ export function WorkspacePlaceholder() {
         </section>
       </div>
 
-      <section aria-labelledby="modules-title" className="rounded-md bg-surface">
-        <h2
-          id="modules-title"
-          className="border-b border-line px-6 py-4 font-display text-base font-semibold"
-        >
-          Workspace modules
-        </h2>
-        <ul className="divide-y divide-line">
-          {workspace.modules.map((module) => (
-            <li
-              key={module.name}
-              className="flex flex-col gap-1 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="text-sm font-medium">{module.name}</p>
-                <p className="text-xs text-muted">{module.detail}</p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 self-start rounded-xs bg-subtle px-2 py-0.5 font-mono text-xs text-muted sm:self-auto">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                Build stage {workspace.stage}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {workspace.pending ? (
+        <section aria-labelledby="modules-title" className="rounded-md bg-surface">
+          <h2
+            id="modules-title"
+            className="border-b border-line px-6 py-4 font-display text-base font-semibold"
+          >
+            Workspace modules
+          </h2>
+          <ul className="divide-y divide-line">
+            {workspace.pending.modules.map((module) => (
+              <li
+                key={module.name}
+                className="flex flex-col gap-1 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="text-sm font-medium">{module.name}</p>
+                  <p className="text-xs text-muted">{module.detail}</p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 self-start rounded-xs bg-subtle px-2 py-0.5 font-mono text-xs text-muted sm:self-auto">
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  Build stage {workspace.pending?.stage}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

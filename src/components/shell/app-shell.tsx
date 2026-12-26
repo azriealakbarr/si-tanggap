@@ -24,6 +24,7 @@ import { useRootAttribute } from "@/components/theme/root-attribute";
 import { SIDEBAR_STORAGE_KEY } from "@/components/theme/theme-boot";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import type { SceneSnapshot } from "@/lib/telemetry/snapshots";
+import { useSimSession } from "./sim-session";
 import { WorkspaceContext } from "./workspace-context";
 import {
   DEFAULT_ROLE,
@@ -130,7 +131,8 @@ export function AppShell({
   );
   const [tabletExpanded, setTabletExpanded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [sceneId, setSceneId] = useState(DEFAULT_SCENE_ID);
+  const session = useSimSession(DEFAULT_SCENE_ID);
+  const { sceneId, sim, version, loadScene, mutate } = session;
   const [role, setRole] = useState<DemoRole>(DEFAULT_ROLE);
   const drawerRef = useRef<HTMLDialogElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -171,13 +173,14 @@ export function AppShell({
   }
 
   function reset() {
-    setSceneId(DEFAULT_SCENE_ID);
+    loadScene(DEFAULT_SCENE_ID);
     setRole(DEFAULT_ROLE);
   }
 
   const contextValue = useMemo(
-    () => (scene ? { workspace, scene, role } : null),
-    [workspace, scene, role],
+    () =>
+      scene ? { workspace, scene, role, setRole, sim, simVersion: version, mutate } : null,
+    [workspace, scene, role, sim, version, mutate],
   );
 
   const toggleLabel =
@@ -272,7 +275,7 @@ export function AppShell({
                 <select
                   className={selectClass}
                   value={scene?.id ?? DEFAULT_SCENE_ID}
-                  onChange={(event) => setSceneId(event.target.value)}
+                  onChange={(event) => loadScene(event.target.value)}
                 >
                   {scenes.map((s) => (
                     <option key={s.id} value={s.id}>

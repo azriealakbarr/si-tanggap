@@ -530,3 +530,16 @@ describe("Persistence", () => {
     expect(csvField("@SUM(A1)")).toBe("'@SUM(A1)");
   });
 });
+
+describe("Read-only hosting (Vercel)", () => {
+  it("serves and mutates from memory when the state file cannot be written", () => {
+    const repo = createRepository({ mode: "file", path: "/proc/sitanggap-readonly/state.json" });
+    expect(repo.mode).toBe("memory");
+    const before = repo.read().revision;
+    repo.mutate((state) => {
+      state.sim.t += 0;
+    });
+    expect(repo.read().revision).toBe(before + 1);
+    expect(repo.reset("ADMIN").audit).toHaveLength(1);
+  });
+});

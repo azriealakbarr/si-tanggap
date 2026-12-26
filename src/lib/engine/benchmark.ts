@@ -24,6 +24,10 @@ interface BenchmarkPoint {
   t: number;
   stockKL: number;
   queueMinutes: number;
+  /** SPBUs with a dry tank at this sample. */
+  emptyCount: number;
+  /** Cumulative unserved demand since t = 0 (kL). */
+  unservedKL: number;
 }
 
 export interface BenchmarkVariantResult {
@@ -85,6 +89,8 @@ export function runBenchmark(
           t: point.t,
           stockKL: Number(point.stockKL.toFixed(1)),
           queueMinutes: Number(point.queueMinutes.toFixed(1)),
+          emptyCount: point.emptyCount,
+          unservedKL: Number(point.unservedKL.toFixed(1)),
         })),
     };
   });

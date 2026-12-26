@@ -1,91 +1,27 @@
+"use client";
+
+import { useState } from "react";
+import { ChartFigure } from "@/components/charts/chart-figure";
+import { ChartLegend, type LegendItem } from "@/components/charts/chart-legend";
+import { LineChart, type LineSeries } from "@/components/charts/line-chart";
+import { PointSelector } from "@/components/charts/point-selector";
+import { BENCHMARK_SERIES_LABEL, buildBenchmarkDays } from "@/lib/charts/benchmark";
+import { niceCeiling } from "@/lib/charts/scale";
 import type { BenchmarkVariantId, BenchmarkVariantResult } from "@/lib/engine/benchmark";
 import { formatNumber } from "@/lib/ui/format";
 
-const VARIANT_STYLE: Record<
-  BenchmarkVariantId,
-  { color: string; dash?: string; width: number }
-> = {
+const VARIANT_STYLE: Record<BenchmarkVariantId, { color: string; dash?: string; width: number }> = {
   baseline: { color: "var(--status-crisis-fg)", dash: "6 4", width: 2 },
   v1: { color: "var(--text-muted)", dash: "2 3", width: 2 },
   v2: { color: "var(--accent-primary)", width: 2.5 },
 };
 
-const W = 720;
-const H = 200;
-const M = { top: 14, right: 12, bottom: 26, left: 52 };
+type Metric = "stockKL" | "queueMinutes";
 
-function Panel({
-  title,
-  unit,
-  variants,
-  pick,
-  hours,
-  disruption,
-}: {
-  title: string;
-  unit: string;
-  variants: BenchmarkVariantResult[];
-  pick: (p: BenchmarkVariantResult["series"][number]) => number;
-  hours: number;
-  disruption: [number, number];
-}) {
-  const max = Math.max(1, ...variants.flatMap((v) => v.series.map(pick)));
-  const niceMax = Math.ceil(max / 50) * 50;
-  const x = (t: number) => M.left + (t / hours) * (W - M.left - M.right);
-  const y = (v: number) => M.top + (1 - v / niceMax) * (H - M.top - M.bottom);
-  const yTicks = [0, 0.5, 1].map((f) => f * niceMax);
-  const dayTicks = Array.from({ length: Math.floor(hours / 48) + 1 }, (_, i) => i * 48);
-
-  return (
-    <figure>
-      <figcaption className="mb-1 text-xs font-semibold text-[var(--text-muted)]">
-        {title} ({unit})
-      </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`${title} over 14 days for ${variants.map((v) => v.label).join(", ")}`}>
-        <rect
-          x={x(disruption[0])}
-          y={M.top}
-          width={x(disruption[1]) - x(disruption[0])}
-          height={H - M.top - M.bottom}
-          fill="var(--bg-subtle)"
-        />
-        <text x={x(disruption[0]) + 6} y={M.top + 12} fontSize={10} fill="var(--text-muted)">
-          Gumitir / Ketapang disruption
-        </text>
-        {yTicks.map((v) => (
-          <g key={v}>
-            <line x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} stroke="var(--border-subtle)" />
-            <text x={M.left - 6} y={y(v) + 4} fontSize={10} textAnchor="end" fill="var(--text-muted)">
-              {formatNumber(v)}
-            </text>
-          </g>
-        ))}
-        {dayTicks.map((t) => (
-          <text key={t} x={x(t)} y={H - 8} fontSize={10} textAnchor={t === 0 ? "start" : t >= hours ? "end" : "middle"} fill="var(--text-muted)">
-            Day {t / 24 + 1}
-          </text>
-        ))}
-        {variants.map((v) => {
-          const style = VARIANT_STYLE[v.id];
-          const d = v.series
-            .map((p, i) => `${i === 0 ? "M" : "L"}${x(p.t).toFixed(1)} ${y(pick(p)).toFixed(1)}`)
-            .join(" ");
-          return (
-            <path
-              key={v.id}
-              d={d}
-              fill="none"
-              stroke={style.color}
-              strokeWidth={style.width}
-              strokeDasharray={style.dash}
-              strokeLinejoin="round"
-            />
-          );
-        })}
-      </svg>
-    </figure>
-  );
-}
+const PANELS: readonly { metric: Metric; title: string; unit: string }[] = [
+  { metric: "stockKL", title: "Regional SPBU stock", unit: "kL" },
+  { metric: "queueMinutes", title: "Regional queue estimate", unit: "min" },
+];
 
 export function BenchmarkChart({
   variants,
@@ -96,45 +32,142 @@ export function BenchmarkChart({
   hours: number;
   disruption: [number, number];
 }) {
+  const days = Math.round(hours / 24);
+  const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set(variants.map((v) => v.id)));
+  const [day, setDay] = useState(Math.min(days, Math.max(1, Math.ceil(disruption[0] / 24) + 1)));
+  const dayData = buildBenchmarkDays(variants, days);
+  const selectedDay = dayData.find((d) => d.day === day);
+  const shown = variants.filter((v) => visible.has(v.id));
+  const chartIds = PANELS.map((p) => `benchmark-${p.metric}`).join(" ");
+  const captionId = "benchmark-readout";
+
+  const legend: LegendItem[] = variants.map((v) => ({
+    id: v.id,
+    label: BENCHMARK_SERIES_LABEL[v.id],
+    color: VARIANT_STYLE[v.id].color,
+    swatch: VARIANT_STYLE[v.id].dash ? "dashed" : "line",
+    dash: VARIANT_STYLE[v.id].dash,
+  }));
+
+  function toggle(id: string) {
+    setVisible((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        if (next.size > 1) next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  const dayTicks = Array.from({ length: Math.floor(days / 2) + 1 }, (_, i) => i * 48).map((t) => ({
+    x: t,
+    label: `Day ${t / 24 + 1}`,
+  }));
+  const markers = dayData.map((d) => ({ value: d.day, x: d.day * 24 }));
+
   return (
-    <div className="grid gap-4">
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs" aria-label="Chart legend">
-        {variants.map((v) => {
-          const style = VARIANT_STYLE[v.id];
+    <ChartFigure
+      captionId={captionId}
+      legend={
+        <ChartLegend
+          label="Benchmark series"
+          items={legend}
+          toggles={{ visible, onToggle: toggle, controls: `${chartIds} ${captionId}` }}
+        />
+      }
+      controls={
+        <PointSelector
+          label="Benchmark day"
+          controls={captionId}
+          value={day}
+          onChange={setDay}
+          options={dayData.map((d) => ({ value: d.day, label: String(d.day), ariaLabel: `Day ${d.day}` }))}
+        />
+      }
+      caption={
+        <>
+          <span className="font-semibold">Day {day} close</span>
+          <table className="readout-table mt-2">
+            <thead>
+              <tr>
+                <th scope="col">Series</th>
+                <th scope="col" className="num">
+                  Stock (kL)
+                </th>
+                <th scope="col" className="num">
+                  Dry SPBUs
+                </th>
+                <th scope="col" className="num">
+                  Unmet Demand (kL)
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((v) => {
+                const reading = selectedDay?.readings[v.id];
+                return (
+                  <tr key={v.id}>
+                    <th scope="row">
+                      <span className="inline-flex items-center gap-2">
+                        <svg viewBox="0 0 20 8" className="h-2 w-5 shrink-0" aria-hidden="true">
+                          <line
+                            x1={0}
+                            x2={20}
+                            y1={4}
+                            y2={4}
+                            stroke={VARIANT_STYLE[v.id].color}
+                            strokeWidth={2.5}
+                            strokeDasharray={VARIANT_STYLE[v.id].dash}
+                          />
+                        </svg>
+                        {BENCHMARK_SERIES_LABEL[v.id]}
+                      </span>
+                    </th>
+                    <td className="num">{reading ? formatNumber(reading.stockKL) : "n/a"}</td>
+                    <td className="num">{reading ? `${reading.dryStations} / ${v.metrics.totalSpbu}` : "n/a"}</td>
+                    <td className="num">{reading ? formatNumber(reading.unmetKL, 1) : "n/a"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </>
+      }
+    >
+      <div className="grid gap-4">
+        {PANELS.map((panel) => {
+          const series: LineSeries[] = shown.map((v) => ({
+            id: v.id,
+            color: VARIANT_STYLE[v.id].color,
+            dash: VARIANT_STYLE[v.id].dash,
+            width: VARIANT_STYLE[v.id].width,
+            points: v.series.map((p) => ({ x: p.t, y: p[panel.metric] })),
+          }));
+          const peak = Math.max(1, ...shown.flatMap((v) => v.series.map((p) => p[panel.metric])));
           return (
-            <li key={v.id} className="inline-flex items-center gap-2">
-              <svg viewBox="0 0 28 8" className="h-2 w-7" aria-hidden="true">
-                <line
-                  x1={0}
-                  x2={28}
-                  y1={4}
-                  y2={4}
-                  stroke={style.color}
-                  strokeWidth={style.width}
-                  strokeDasharray={style.dash}
-                />
-              </svg>
-              {v.label}
-            </li>
+            <div key={panel.metric}>
+              <p className="mb-1 text-xs font-semibold text-muted">
+                {panel.title} ({panel.unit})
+              </p>
+              <LineChart
+                id={`benchmark-${panel.metric}`}
+                description={`${panel.title} over ${days} days for ${shown.map((v) => BENCHMARK_SERIES_LABEL[v.id]).join(", ")}. Day ${day} selected.`}
+                height={200}
+                xMax={hours}
+                yMax={niceCeiling(peak)}
+                series={series}
+                bands={[{ x0: disruption[0], x1: disruption[1], label: "Gumitir / Ketapang disruption" }]}
+                xTicks={dayTicks}
+                markers={markers}
+                selected={day}
+                onSelect={setDay}
+              />
+            </div>
           );
         })}
-      </ul>
-      <Panel
-        title="Regional SPBU stock"
-        unit="kL"
-        variants={variants}
-        pick={(p) => p.stockKL}
-        hours={hours}
-        disruption={disruption}
-      />
-      <Panel
-        title="Regional queue estimate"
-        unit="min"
-        variants={variants}
-        pick={(p) => p.queueMinutes}
-        hours={hours}
-        disruption={disruption}
-      />
-    </div>
+      </div>
+    </ChartFigure>
   );
 }

@@ -1,15 +1,11 @@
 import { StockClassBadge } from "@/components/workspace/stock-class";
+import { enduranceClass } from "@/lib/charts/terminals";
 import { isDisrupted } from "@/lib/engine/sim";
-import type { SimulationState, StockClass } from "@/lib/engine/types";
+import type { SimulationState } from "@/lib/engine/types";
 import { formatKL } from "@/lib/telemetry/format";
+import { TerminalEnduranceChart } from "./terminal-endurance-chart";
 
 const FLOW = { width: 720, height: 250, nodeW: 190, nodeH: 58, sinkX: 520 };
-
-function enduranceClass(days: number, thresholds: SimulationState["cfg"]["terminalDays"]): StockClass {
-  if (days < thresholds.crisis) return "critical";
-  if (days < thresholds.low) return "watch";
-  return "safe";
-}
 
 interface TerminalRow {
   id: string;
@@ -139,6 +135,9 @@ export function TerminalReserve({ sim, demandKLday }: { sim: SimulationState; de
         </p>
       </div>
       <div className="ws-sheet-body">
+        <TerminalEnduranceChart sim={sim} />
+      </div>
+      <div className="ws-sheet-body border-t border-line">
         <FlowDiagram rows={rows} demandKLday={demandKLday} />
       </div>
       <table className="data-table border-t border-line">

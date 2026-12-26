@@ -1,8 +1,8 @@
 "use client";
 
+import { JemberCorridorMap } from "@/components/maps/jember-corridor-map";
 import { useWorkspace } from "@/components/shell/workspace-context";
 import { SimClockBar } from "@/components/workspace/sim-clock-bar";
-import { CorridorMap } from "./corridor-map";
 import { DecisionLog } from "./decision-log";
 import { DecisionMatrix } from "./decision-matrix";
 import { RegencyStatusCard } from "./regency-status-card";
@@ -15,7 +15,7 @@ export function PemdaWorkspace({ speculatorTokens }: { speculatorTokens: readonl
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
       <SimClockBar />
       <RegencyStatusCard sim={sim} />
-      <CorridorMap sim={sim} />
+      <JemberCorridorMap sim={sim} />
       <div className="grid gap-6 lg:grid-cols-2">
         <StockOutlookChart sim={sim} />
         <DecisionMatrix />

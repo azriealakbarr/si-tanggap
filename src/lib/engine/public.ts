@@ -18,6 +18,20 @@ export interface PublicStationView {
   lng: number;
 }
 
+export interface CommuterOrigin {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+/** Selectable commuter origins on the Public Risk Portal map (Jember landmarks). */
+export const COMMUTER_ORIGINS: readonly CommuterOrigin[] = [
+  { id: "alun-alun", name: "Alun-Alun Jember", lat: -8.1689, lng: 113.7022 },
+  { id: "polije", name: "Politeknik Negeri Jember", lat: -8.1596, lng: 113.7228 },
+  { id: "tawang-alun", name: "Terminal Tawang Alun", lat: -8.1935, lng: 113.6365 },
+];
+
 const EARTH_RADIUS_KM = 6371;
 
 function toRad(deg: number): number {

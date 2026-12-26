@@ -24,8 +24,10 @@ import {
   planDiversion,
   pointAlong,
   projectStock,
+  regionalDemandKLday,
   runScenario,
   setCrisisQuota,
+  setLockOnWatch,
   slaCompliance,
   step,
   stockOutlook,
@@ -232,5 +234,41 @@ describe("Layer 3 & Simulation Core (41 SPBUs, 650 kL/day Jember Calibration)", 
     expect(isDisrupted(freshSim)).toBe(false);
     expect(pendingPolicyStatus(freshSim)).toBeNull();
     expect(approvePolicy(freshSim)).toBe(false);
+  });
+});
+
+describe("v2 Pre-emptive Lock on WATCH and demand readouts", () => {
+  it("activates the POS lock immediately when enabled during WATCH", () => {
+    const sim = createScene("watch");
+    expect(sim?.region.status).toBe("WATCH");
+    if (!sim) return;
+    expect(sim.crisisMode.active).toBe(false);
+
+    setLockOnWatch(sim, true);
+    expect(sim.cfg.lockOnWatch).toBe(true);
+    expect(sim.crisisMode.active).toBe(true);
+    expect(sim.crisisMode.triggerTier).toBe("WATCH");
+    expect(DEFAULT_CONFIG.lockOnWatch).toBe(false);
+
+    setLockOnWatch(sim, false);
+    expect(sim.cfg.lockOnWatch).toBe(false);
+    expect(sim.crisisMode.active).toBe(true);
+  });
+
+  it("only records the policy change during NORMAL", () => {
+    const sim = createScene("normal");
+    if (!sim) return;
+    const logLength = sim.log.length;
+    setLockOnWatch(sim, true);
+    setLockOnWatch(sim, true);
+    expect(sim.crisisMode.active).toBe(false);
+    expect(sim.log).toHaveLength(logLength + 1);
+  });
+
+  it("reports served regional demand near the 650 kL/day baseline when calm", () => {
+    const sim = createSim(DEFAULT_CONFIG, { withSystem: true });
+    expect(regionalDemandKLday(sim)).toBeCloseTo(sim.dailyDemandKL);
+    expect(sim.dailyDemandKL).toBeGreaterThan(600);
+    expect(sim.dailyDemandKL).toBeLessThan(700);
   });
 });

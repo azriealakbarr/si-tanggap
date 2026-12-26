@@ -518,3 +518,106 @@ label[for] {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Area Application controls (T3 POS / Public / Simulation) ---------- */
+
+@layer components {
+  .ws-sheet-pad {
+    padding: 1.25rem;
+  }
+
+  .focal-card {
+    border-radius: var(--radius-md);
+    background-color: var(--bg-inverse);
+    color: var(--text-on-inverse);
+    padding: 1.5rem;
+  }
+
+  .focal-card .focal-muted {
+    color: var(--text-on-inverse-muted);
+  }
+
+  .ctl {
+    min-height: 44px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    border-radius: var(--radius-sm);
+    background-color: var(--accent-primary);
+    color: var(--accent-on-primary);
+    padding: 0 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.6;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    padding: 0 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+  }
+
+  .btn-secondary:disabled {
+    opacity: 0.6;
+  }
+
+  .seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-subtle);
+    padding: 0.25rem;
+  }
+
+  .seg-btn {
+    min-height: 40px;
+    border-radius: 8px;
+    padding: 0 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .seg-btn[aria-pressed="true"] {
+    background-color: var(--bg-surface);
+    color: var(--accent-on-soft);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  .dark .seg-btn[aria-pressed="true"] {
+    color: var(--text-primary);
+  }
+}

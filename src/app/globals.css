@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
+/*
+ * SI-TANGGAP v2 design tokens (DESIGN.md §2).
+ * Contrast pairs are asserted by src/app/__tests__/contrast.test.ts in both modes.
+ */
 :root {
+  color-scheme: light;
   --bg-canvas: #F1F4F8;
   --bg-surface: #FFFFFF;
   --bg-subtle: #E5EBF3;
@@ -23,9 +28,16 @@
   --status-crisis-bg: #FEE2E2;
   --status-crisis-fg: #B91C1C;
   --focus-ring: #1D4ED8;
+  /* Graphic ink drawn on --bg-inverse (charts inside the focal card). */
+  --inverse-accent: #93C5FD;
+  --inverse-grid: #334155;
+  --inverse-watch: #FCD34D;
+  --inverse-crisis: #FCA5A5;
+  --inverse-band: #1E293B;
 }
 
 .dark {
+  color-scheme: dark;
   --bg-canvas: #0B1219;
   --bg-surface: #131D28;
   --bg-subtle: #1B2836;
@@ -48,20 +60,291 @@
   --status-crisis-bg: #450A0A;
   --status-crisis-fg: #FCA5A5;
   --focus-ring: #60A5FA;
+  --inverse-accent: #1D4ED8;
+  --inverse-grid: #CBD5E1;
+  --inverse-watch: #B45309;
+  --inverse-crisis: #B91C1C;
+  --inverse-band: #E2E8F0;
+}
+
+@theme {
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-inverse: var(--bg-inverse);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-on-inverse: var(--text-on-inverse);
+  --color-on-inverse-muted: var(--text-on-inverse-muted);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--accent-on-primary);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent-soft: var(--accent-on-soft);
+  --color-normal-bg: var(--status-normal-bg);
+  --color-normal-fg: var(--status-normal-fg);
+  --color-watch-bg: var(--status-watch-bg);
+  --color-watch-fg: var(--status-watch-fg);
+  --color-crisis-bg: var(--status-crisis-bg);
+  --color-crisis-fg: var(--status-crisis-fg);
+  --color-inverse-accent: var(--inverse-accent);
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-pill: 9999px;
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 button:not(:disabled),
-a[href] {
+a[href],
+select:not(:disabled),
+label[for] {
   cursor: pointer;
 }
 
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* ---------- Area Application: collapsible AppShell (DESIGN.md §4) ---------- */
+
+@layer components {
+  .app-shell {
+    display: flex;
+    min-height: 100dvh;
+  }
+
+  .app-sidebar {
+    display: none;
+  }
+
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    border-radius: var(--radius-sm);
+    padding-inline: 0.75rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .nav-item:hover {
+    background-color: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+
+  .nav-item[aria-current="page"] {
+    background-color: var(--accent-soft);
+    color: var(--accent-on-soft);
+    font-weight: 600;
+  }
+
+  .nav-tooltip {
+    display: none;
+  }
+
+  /* Rail is the default presentation from 768px up. */
+  @media (min-width: 768px) {
+    .app-sidebar {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      height: 100dvh;
+      width: 76px;
+      overflow: visible;
+      border-right: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      transition: width 180ms ease;
+    }
+
+    .app-sidebar .sidebar-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .app-sidebar .nav-item {
+      width: 44px;
+      height: 44px;
+      justify-content: center;
+      margin-inline: auto;
+      padding: 0;
+      border-radius: var(--radius-pill);
+    }
+
+    .app-sidebar .nav-tooltip {
+      position: absolute;
+      left: calc(100% + 14px);
+      top: 50%;
+      z-index: 40;
+      transform: translateY(-50%);
+      white-space: nowrap;
+      border-radius: var(--radius-xs);
+      background-color: var(--bg-inverse);
+      color: var(--text-on-inverse);
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      pointer-events: none;
+    }
+
+    .app-sidebar .nav-item:hover .nav-tooltip,
+    .app-sidebar .nav-item:focus-visible .nav-tooltip {
+      display: block;
+    }
+
+    .app-sidebar .sidebar-brand {
+      justify-content: center;
+      padding-inline: 0;
+    }
+  }
+
+  /* Expanded 264px sidebar: tablet opt-in, desktop default unless collapsed. */
+  @media (min-width: 768px) and (max-width: 1199.98px) {
+    .app-shell[data-tablet-sidebar="expanded"] .app-sidebar {
+      width: 264px;
+    }
+
+    .app-shell[data-tablet-sidebar="expanded"] .app-sidebar .sidebar-text {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+
+    .app-shell[data-tablet-sidebar="expanded"] .app-sidebar .nav-item {
+      width: auto;
+      justify-content: flex-start;
+      margin-inline: 0;
+      padding-inline: 0.75rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .app-shell[data-tablet-sidebar="expanded"] .app-sidebar .nav-tooltip {
+      display: none;
+    }
+
+    .app-shell[data-tablet-sidebar="expanded"] .app-sidebar .sidebar-brand {
+      justify-content: flex-start;
+      padding-inline: 0.75rem;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    html:not([data-sidebar="collapsed"]) .app-sidebar {
+      width: 264px;
+    }
+
+    html:not([data-sidebar="collapsed"]) .app-sidebar .sidebar-text {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+
+    html:not([data-sidebar="collapsed"]) .app-sidebar .nav-item {
+      width: auto;
+      justify-content: flex-start;
+      margin-inline: 0;
+      padding-inline: 0.75rem;
+      border-radius: var(--radius-sm);
+    }
+
+    html:not([data-sidebar="collapsed"]) .app-sidebar .nav-tooltip {
+      display: none;
+    }
+
+    html:not([data-sidebar="collapsed"]) .app-sidebar .sidebar-brand {
+      justify-content: flex-start;
+      padding-inline: 0.75rem;
+    }
+  }
+
+  .app-drawer {
+    margin: 0;
+    width: min(320px, 86vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-right: 1px solid var(--border-subtle);
+    padding: 0;
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  .app-drawer::backdrop {
+    background-color: rgb(11 18 25 / 0.55);
+  }
+
+  /* Telemetry ribbon (identity motif, DESIGN.md §1). */
+  .telemetry-ribbon {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: var(--radius-md);
+    background-color: var(--bg-subtle);
+  }
+
+  @media (min-width: 768px) {
+    .telemetry-ribbon {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+}
+
+/* ---------- Area Landing motion (MOTION 2, reduced-motion safe) ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise-in {
+    animation: rise-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .rise-in-delayed {
+    animation: rise-in 620ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms both;
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

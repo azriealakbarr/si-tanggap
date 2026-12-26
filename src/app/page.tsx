@@ -1,58 +1,76 @@
-import { ShieldAlert } from "lucide-react";
-import { DEFAULT_CONFIG } from "@/lib/engine/config";
-import { computeImpactMetrics, metrics, runScenario } from "@/lib/engine/sim";
+import Link from "next/link";
+import { EvidenceLedger } from "@/components/landing/evidence-ledger";
+import { HeroTelemetry } from "@/components/landing/hero-telemetry";
+import { LandingFooter, LandingHeader } from "@/components/landing/landing-chrome";
+import { PipelineStrip } from "@/components/landing/pipeline-strip";
+import { SdgColophon } from "@/components/landing/sdg-colophon";
+import { buildLandingComparison } from "@/lib/telemetry/snapshots";
 
 export default function HomePage() {
-  const baseline = metrics(runScenario(DEFAULT_CONFIG, { withSystem: false }));
-  const v2 = metrics(
-    runScenario({ ...DEFAULT_CONFIG, lockOnWatch: true }, { withSystem: true }),
-  );
-  const impact = computeImpactMetrics(baseline, v2);
+  const comparison = buildLandingComparison();
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-12">
-      <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[var(--status-watch-bg)] px-3 py-1 text-xs font-semibold text-[var(--status-watch-fg)]">
-        <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-        Simulated Telemetry Sandbox · Jember 41 SPBUs
-      </div>
-      <h1
-        className="text-4xl font-bold tracking-tight"
-        style={{ fontFamily: "var(--font-display)" }}
-      >
-        SI-TANGGAP v2
-      </h1>
-      <p className="mt-3 max-w-2xl text-base text-[var(--text-muted)]">
-        Three-tier digital fuel crisis governance for Jember Regency: 15-minute
-        stock-to-arrival early warning, Edge-AI ANPR anti-hoarding lock, and
-        under-24h inter-agency SLA dispatch.
-      </p>
+    <>
+      <LandingHeader />
+      <main className="flex flex-col gap-24 pb-24 md:gap-32">
+        <section
+          aria-labelledby="hero-title"
+          className="mx-auto grid max-w-7xl gap-10 px-5 pt-12 sm:px-8 md:pt-16 lg:grid-cols-12 lg:gap-12"
+        >
+          <div className="rise-in flex flex-col gap-6 lg:col-span-5 lg:pt-6">
+            <p className="font-mono text-xs font-medium text-muted">
+              GIC 2026 · Track 3 · Digital Transformation & Social Equity
+            </p>
+            <h1
+              id="hero-title"
+              className="font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl"
+            >
+              One crisis timeline for Jember&apos;s 41 fuel stations.
+            </h1>
+            <p className="max-w-xl text-lg leading-relaxed text-muted">
+              SI-TANGGAP reads tank sensors, pump sales and tanker GPS every 15 minutes, locks
+              hoarding at the pump with Edge-AI ANPR, and moves Pemda and Pertamina Patra Niaga
+              from warning to signed response inside a 24-hour SLA.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/pemda"
+                className="inline-flex min-h-11 items-center rounded-sm bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+              >
+                Open Regency Command Desk
+              </Link>
+              <Link
+                href="/simulation"
+                className="inline-flex min-h-11 items-center rounded-sm border border-line-strong px-5 text-sm font-semibold hover:bg-subtle"
+              >
+                Compare 14-day runs
+              </Link>
+            </div>
+            <dl className="mt-4 grid grid-cols-3 gap-4 border-t border-line pt-6">
+              <div>
+                <dt className="text-xs text-muted">EWS cycle</dt>
+                <dd className="font-display text-xl font-semibold">15 min</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">CRISIS SLA</dt>
+                <dd className="font-display text-xl font-semibold">&lt; 24 h</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">Bridging reserve</dt>
+                <dd className="font-display text-xl font-semibold">480 kL/day</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="rise-in-delayed lg:col-span-7">
+            <HeroTelemetry comparison={comparison} />
+          </div>
+        </section>
 
-      <section className="mt-8 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl bg-[var(--bg-surface)] p-5">
-          <p className="text-xs font-medium text-[var(--text-muted)]">
-            Stations prevented from stockout
-          </p>
-          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">
-            {impact.avoidedStockoutStations} / {v2.totalSpbu}
-          </p>
-        </div>
-        <div className="rounded-xl bg-[var(--bg-surface)] p-5">
-          <p className="text-xs font-medium text-[var(--text-muted)]">
-            Unserved legitimate demand
-          </p>
-          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">
-            {v2.unservedKL.toFixed(1)} kL vs {baseline.unservedKL.toFixed(1)} kL
-          </p>
-        </div>
-        <div className="rounded-xl bg-[var(--bg-surface)] p-5">
-          <p className="text-xs font-medium text-[var(--text-muted)]">
-            Avoided idling CO2
-          </p>
-          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">
-            {impact.avoidedIdlingCo2Kg.toLocaleString("en-US")} kg
-          </p>
-        </div>
-      </section>
-    </main>
+        <PipelineStrip />
+        <EvidenceLedger />
+        <SdgColophon />
+      </main>
+      <LandingFooter />
+    </>
   );
 }

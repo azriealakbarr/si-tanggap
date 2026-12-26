@@ -46,3 +46,7 @@ Unauthorized mutations MUST return **HTTP `403 FORBIDDEN`** with `{ success: fal
 - **Shared command core:** route handlers and the offline `mock` store both call `src/lib/ledger.ts`; the role table lives in `src/lib/access.ts`. `POST /api/v1/pertamina/quota` applies `lockOnWatch` through the engine toggle `setLockOnWatch` (logs the policy push and engages the lock immediately when the region is already in `WATCH`).
 - **Per-tab role:** the store sends `X-Demo-Role` on every mutation (header wins over the shared cookie), so tabs in one browser can act as different agencies. Role switches still call `POST /api/v1/session/role` to keep the cookie aligned.
 - **SSE consumption:** the store listens to all six event types, refetches state when the payload `revision` differs from its own, and refetches on every (re)connect. Each open tab holds one stream; HTTP/1.1 browsers allow 6 connections per host.
+
+## Hosting Notes (Vercel)
+- On Vercel (`VERCEL=1`) the default state file is `<os.tmpdir()>/sitanggap-state.json`, because the project directory is read-only. If the file cannot be written at all, the repository keeps serving from memory instead of answering `500`.
+- Serverless state is per function instance and resets on cold start. SSE events only reach tabs connected to the same instance, so live multi-tab sync on Vercel is best effort. For a reliable live demo, run `npm start` on one machine, or add shared storage (for example Upstash Redis) as a follow-up.

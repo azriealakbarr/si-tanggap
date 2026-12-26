@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import type { DemoRole } from "@/lib/access";
 import { appendAudit, capLedger, resetLedger, seedLedger, type Ledger } from "@/lib/ledger";
@@ -35,6 +36,7 @@ function seedState(): StoreState {
 type AuditOutcome = Parameters<typeof appendAudit>[3];
 
 interface Repository {
+  /** `file` degrades to `memory` when the state file cannot be written (read-only host). */
   readonly mode: "memory" | "file";
   /** Current state. Treat as read-only; use `mutate` for changes. */
   read(): StoreState;
@@ -58,13 +60,20 @@ export function createRepository(options: { mode: "memory" } | { mode: "file"; p
     }
   }
 
+  let writable = path !== null;
+
   function persist(): void {
-    if (!path) return;
-    mkdirSync(dirname(path), { recursive: true });
-    const temp = `${path}.${process.pid}.${Date.now()}.tmp`;
-    writeFileSync(temp, encodeState(state), { encoding: "utf8", mode: 0o600 });
-    renameSync(temp, path);
-    loadedMtimeMs = mtime(path);
+    if (!path || !writable) return;
+    try {
+      mkdirSync(dirname(path), { recursive: true });
+      const temp = `${path}.${process.pid}.${Date.now()}.tmp`;
+      writeFileSync(temp, encodeState(state), { encoding: "utf8", mode: 0o600 });
+      renameSync(temp, path);
+      loadedMtimeMs = mtime(path);
+    } catch {
+      // Read-only filesystem (EROFS/EACCES): keep serving from memory instead of failing requests.
+      writable = false;
+    }
   }
 
   function load(file: string): void {
@@ -80,7 +89,11 @@ export function createRepository(options: { mode: "memory" } | { mode: "file"; p
       state = decoded as StoreState;
       loadedMtimeMs = current;
     } catch {
-      renameSync(file, `${file}.corrupt`);
+      try {
+        renameSync(file, `${file}.corrupt`);
+      } catch {
+        writable = false;
+      }
       state = seedState();
       persist();
     }
@@ -88,7 +101,7 @@ export function createRepository(options: { mode: "memory" } | { mode: "file"; p
 
   /** Picks up writes from another server process sharing the same state file. */
   function refresh(): void {
-    if (path && mtime(path) !== loadedMtimeMs) load(path);
+    if (path && writable && mtime(path) !== loadedMtimeMs) load(path);
   }
 
   if (path) load(path);
@@ -105,7 +118,9 @@ export function createRepository(options: { mode: "memory" } | { mode: "file"; p
   }
 
   return {
-    mode: options.mode,
+    get mode() {
+      return writable ? "file" : "memory";
+    },
     read() {
       refresh();
       return state;
@@ -136,6 +151,14 @@ export function createRepository(options: { mode: "memory" } | { mode: "file"; p
 const REPO_KEY = Symbol.for("sitanggap.repository");
 
 /**
+ * Default state file. Serverless hosts (Vercel sets `VERCEL=1`) only allow writes
+ * under the OS temp directory, so the file goes there instead of the project root.
+ */
+function defaultStatePath(): string {
+  return process.env.VERCEL ? join(tmpdir(), "sitanggap-state.json") : ".sitanggap-state.json";
+}
+
+/**
  * Process-wide repository. `SITANGGAP_DATA_MODE=memory` (set by Vitest) keeps state
  * in memory only; otherwise state persists to `SITANGGAP_STATE_PATH`.
  */
@@ -146,7 +169,7 @@ export function getRepository(): Repository {
       ? createRepository({ mode: "memory" })
       : createRepository({
           mode: "file",
-          path: process.env.SITANGGAP_STATE_PATH ?? ".sitanggap-state.json",
+          path: process.env.SITANGGAP_STATE_PATH ?? defaultStatePath(),
         });
   return scope[REPO_KEY];
 }

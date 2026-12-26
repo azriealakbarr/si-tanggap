@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { WorkspacePlaceholder } from "@/components/shell/workspace-placeholder";
+import { PublicPortal } from "./public-portal";
 
-export const metadata: Metadata = { title: "Public Risk Portal | SI-TANGGAP" };
+export const metadata: Metadata = {
+  title: "Public Risk Portal | SI-TANGGAP",
+};
 
-export default function Page() {
-  return <WorkspacePlaceholder />;
+export default function PublicPortalPage() {
+  return <PublicPortal />;
 }

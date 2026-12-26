@@ -1,28 +1,24 @@
-import type { Metadata } from "next";
+"use client";
+
+import { useMemo } from "react";
 import { CalendarClock, CheckCircle2, CircleDashed } from "lucide-react";
-import { WorkspaceHeader } from "@/components/workspace-header";
-import { nextBulletinAt, publicStations } from "@/lib/engine/public";
-import { createScene } from "@/lib/engine/scenes";
+import { useWorkspace } from "@/components/shell/workspace-context";
+import { nextBulletinAt, projectNormalAt, publicStations } from "@/lib/engine/public";
 import { formatSimClock } from "@/lib/ui/format";
 import { CitizenReports, type ClarificationItem } from "./citizen-reports";
 import { StationAvailability } from "./station-availability";
-
-export const metadata: Metadata = {
-  title: "Public Risk Portal | SI-TANGGAP",
-};
 
 const BULLETIN_INTERVAL_HOURS = 3;
 
 const STATUS_HEADLINE = {
   NORMAL: "Fuel supply is normal across Jember Regency",
-  WATCH: "Supply is recovering. Buy only what you need.",
+  WATCH: "Supply under watch. Buy only what you need.",
   CRISIS: "Fuel supply disruption. Daily plate quotas apply.",
 } as const;
 
-export default function PublicPortalPage() {
-  const sim = createScene("response");
-  const recovered = createScene("recovered");
-  if (!sim || !recovered) throw new Error("Public portal scenes are not defined");
+export function PublicPortal() {
+  const { sim } = useWorkspace();
+  const normalAt = useMemo(() => projectNormalAt(sim), [sim]);
 
   const { quota } = sim.crisisMode;
   const crisisItems = sim.policy.CRISIS?.items ?? [];
@@ -51,7 +47,6 @@ export default function PublicPortalPage() {
 
   const stations = publicStations(sim);
   const openCount = stations.filter((s) => s.klass !== "empty").length;
-  const normalAt = recovered.marks.normalAgainAt;
   const nextBulletin = nextBulletinAt(sim.t, BULLETIN_INTERVAL_HOURS);
 
   const clarifications: ClarificationItem[] = sim.reports
@@ -66,13 +61,7 @@ export default function PublicPortalPage() {
 
   return (
     <>
-      <WorkspaceHeader
-        title="Public Risk Portal"
-        current="/public"
-        status={sim.region.status}
-        clock={formatSimClock(sim.t)}
-      />
-      <main className="mx-auto grid max-w-7xl gap-4 px-4 py-6 sm:px-6">
+      <div className="mx-auto grid max-w-7xl gap-4">
         <section className="focal-card" aria-labelledby="bulletin-title">
           <p className="focal-muted text-xs font-medium uppercase tracking-wide">
             Official Bulletin · Jember Regency Govt & Pertamina Patra Niaga
@@ -96,7 +85,11 @@ export default function PublicPortalPage() {
             <div>
               <dt className="focal-muted text-xs">Projected return to NORMAL</dt>
               <dd className="mt-0.5 font-mono text-sm">
-                {normalAt !== null ? formatSimClock(normalAt) : "Under assessment"}
+                {sim.region.status === "NORMAL"
+                  ? "Normal now"
+                  : normalAt !== null
+                    ? formatSimClock(normalAt)
+                    : "Under assessment"}
               </dd>
             </div>
             <div>
@@ -150,7 +143,7 @@ export default function PublicPortalPage() {
           clarifications={clarifications}
           clarifyHours={sim.cfg.scenario.hoaxClarifyHours}
         />
-      </main>
+      </div>
     </>
   );
 }

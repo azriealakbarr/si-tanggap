@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Download,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Radio,
   RefreshCw,
+  WifiOff,
   X,
 } from "lucide-react";
 import {
@@ -23,17 +26,16 @@ import { SandboxPill } from "@/components/status/status-badge";
 import { useRootAttribute } from "@/components/theme/root-attribute";
 import { SIDEBAR_STORAGE_KEY } from "@/components/theme/theme-boot";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
-import type { SceneSnapshot } from "@/lib/telemetry/snapshots";
-import { useSimSession } from "./sim-session";
-import { WorkspaceContext } from "./workspace-context";
 import {
-  DEFAULT_ROLE,
-  DEFAULT_SCENE_ID,
-  DEMO_ROLES,
-  WORKSPACES,
-  findWorkspace,
-  type DemoRole,
-} from "./workspaces";
+  StoreNoticeBanner,
+  WorkspaceError,
+  WorkspaceLoading,
+} from "@/components/workspace/workspace-states";
+import { DEMO_ROLES } from "@/lib/access";
+import { StoreProvider, useStore } from "@/lib/store";
+import type { SceneSnapshot } from "@/lib/telemetry/snapshots";
+import { WorkspaceContext } from "./workspace-context";
+import { DEFAULT_SCENE_ID, WORKSPACES, findWorkspace } from "./workspaces";
 
 type ViewportTier = "mobile" | "tablet" | "desktop";
 
@@ -114,15 +116,49 @@ function BrandLink({ onNavigate }: { onNavigate?: () => void }) {
 const selectClass =
   "h-11 rounded-sm border border-line-strong bg-surface px-2.5 text-sm text-ink md:h-9";
 
-export function AppShell({
-  scenes,
-  children,
-}: {
-  scenes: SceneSnapshot[];
-  children: ReactNode;
-}) {
+const LINK_LABEL = {
+  connecting: "Connecting SSE",
+  live: "SSE live",
+  reconnecting: "SSE reconnecting",
+  local: "Offline sandbox",
+} as const;
+
+/** Live sync state: SSE stream in `api` mode, cross-tab localStorage ledger in `mock` mode. */
+function LinkPill() {
+  const { link, snapshot } = useStore();
+  const Icon = link === "local" ? WifiOff : Radio;
+  const tone =
+    link === "live"
+      ? "bg-normal-bg text-normal-fg"
+      : link === "local"
+        ? "bg-subtle text-muted"
+        : "bg-watch-bg text-watch-fg";
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-semibold ${tone}`}
+      title={link === "local" ? "NEXT_PUBLIC_DATA_MODE=mock: tabs sync through localStorage" : "GET /api/v1/events"}
+    >
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      {LINK_LABEL[link]}
+      {snapshot ? <span className="font-mono font-medium">rev {snapshot.revision}</span> : null}
+    </span>
+  );
+}
+
+export function AppShell({ scenes, children }: { scenes: SceneSnapshot[]; children: ReactNode }) {
+  const pathname = usePathname();
+  return (
+    <StoreProvider defaultRole={findWorkspace(pathname).defaultRole}>
+      <Shell scenes={scenes}>{children}</Shell>
+    </StoreProvider>
+  );
+}
+
+function Shell({ scenes, children }: { scenes: SceneSnapshot[]; children: ReactNode }) {
   const pathname = usePathname();
   const workspace = findWorkspace(pathname);
+  const store = useStore();
+  const { role, setRole, snapshot, status, commands, pending, lastSync } = store;
   const tier = useViewportTier();
   const desktopCollapsed = useRootAttribute(
     "data-sidebar",
@@ -131,13 +167,11 @@ export function AppShell({
   );
   const [tabletExpanded, setTabletExpanded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const session = useSimSession(DEFAULT_SCENE_ID);
-  const { sceneId, sim, version, loadScene, mutate } = session;
-  const [role, setRole] = useState<DemoRole>(DEFAULT_ROLE);
   const drawerRef = useRef<HTMLDialogElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
-  const scene = scenes.find((s) => s.id === sceneId) ?? scenes[0];
+  const sim = snapshot?.sim ?? null;
+  const scene = scenes.find((s) => s.id === sim?.scene) ?? null;
 
   useEffect(() => {
     if (tier !== "mobile") drawerRef.current?.close();
@@ -172,15 +206,22 @@ export function AppShell({
     drawerRef.current?.close();
   }
 
-  function reset() {
-    loadScene(DEFAULT_SCENE_ID);
-    setRole(DEFAULT_ROLE);
-  }
-
   const contextValue = useMemo(
     () =>
-      scene ? { workspace, scene, role, setRole, sim, simVersion: version, mutate } : null,
-    [workspace, scene, role, sim, version, mutate],
+      snapshot
+        ? {
+            workspace,
+            scene,
+            role,
+            setRole,
+            sim: snapshot.sim,
+            revision: snapshot.revision,
+            anprEvents: snapshot.anprEvents,
+            commands,
+            pending,
+          }
+        : null,
+    [workspace, scene, role, setRole, snapshot, commands, pending],
   );
 
   const toggleLabel =
@@ -274,8 +315,9 @@ export function AppShell({
                 Scene
                 <select
                   className={selectClass}
-                  value={scene?.id ?? DEFAULT_SCENE_ID}
-                  onChange={(event) => loadScene(event.target.value)}
+                  value={sim?.scene ?? DEFAULT_SCENE_ID}
+                  disabled={!sim || pending !== null}
+                  onChange={(event) => void commands.loadScene(event.target.value)}
                 >
                   {scenes.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -289,7 +331,10 @@ export function AppShell({
                 <select
                   className={`${selectClass} font-mono text-[13px]`}
                   value={role}
-                  onChange={(event) => setRole(event.target.value as DemoRole)}
+                  onChange={(event) => {
+                    const next = DEMO_ROLES.find((r) => r === event.target.value);
+                    if (next) setRole(next);
+                  }}
                 >
                   {DEMO_ROLES.map((r) => (
                     <option key={r} value={r}>
@@ -299,28 +344,44 @@ export function AppShell({
                 </select>
               </label>
               <SandboxPill variant="responsive" />
+              <LinkPill />
               <button
                 type="button"
-                onClick={reset}
-                className="inline-flex h-11 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:bg-subtle md:h-9"
+                onClick={() => void store.exportAuditCsv()}
+                disabled={!sim}
+                className="inline-flex h-11 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60 md:h-9"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Export Audit CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => void commands.reset()}
+                disabled={!sim || pending !== null}
+                className="inline-flex h-11 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60 md:h-9"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Reset
+                Reset Seed
               </button>
               <ThemeToggle />
             </div>
           </div>
+          <StoreNoticeBanner />
         </header>
 
         <p className="sr-only" aria-live="polite">
-          {scene ? `Scene ${scene.label}, role ${role}` : ""}
+          {lastSync
+            ? `Live update ${lastSync.type}, revision ${lastSync.revision}. Role ${role}.`
+            : `Role ${role}${scene ? `, scene ${scene.label}` : ""}`}
         </p>
 
         <main id="workspace-main" className="min-w-0 flex-1 px-4 py-6 md:px-6 lg:px-8">
-          {contextValue ? (
+          {status === "error" ? (
+            <WorkspaceError message={store.error ?? "Unknown error"} />
+          ) : contextValue && status === "ready" ? (
             <WorkspaceContext.Provider value={contextValue}>{children}</WorkspaceContext.Provider>
           ) : (
-            <p className="text-sm text-muted">No scene presets available.</p>
+            <WorkspaceLoading title={workspace.title} />
           )}
         </main>
       </div>

@@ -1,7 +1,7 @@
 import { DEFAULT_CONFIG } from "@/lib/engine/config";
 import { SCENE_LIST } from "@/lib/engine/scenes";
 import { ok } from "@/lib/server/http";
-import { SEED_SCENE } from "@/lib/server/repository";
+import { SEED_SCENE } from "@/lib/ledger";
 import { DemoRoleSchema } from "@/lib/server/roles";
 
 export const dynamic = "force-dynamic";

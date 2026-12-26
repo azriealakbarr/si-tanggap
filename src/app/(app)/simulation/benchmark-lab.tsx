@@ -102,7 +102,7 @@ export function BenchmarkLab({
 
   if (!active) {
     return (
-      <p className="ws-sheet text-sm text-[var(--status-crisis-fg)]" role="alert">
+      <p className="ws-sheet ws-sheet-pad text-sm text-[var(--status-crisis-fg)]" role="alert">
         Benchmark case unavailable for the selected sensitivity inputs.
       </p>
     );
@@ -145,7 +145,7 @@ export function BenchmarkLab({
         </dl>
       </section>
 
-      <section className="ws-sheet flex flex-wrap gap-6" aria-label="Sensitivity inputs">
+      <section className="ws-sheet ws-sheet-pad flex flex-wrap gap-6" aria-label="Sensitivity inputs">
         <Segmented
           label="Bridging reserve available"
           options={reserveShares}
@@ -163,14 +163,14 @@ export function BenchmarkLab({
       </section>
 
       <div className="grid gap-4 xl:grid-cols-12">
-        <section className="ws-sheet xl:col-span-7" aria-labelledby="chart-title">
+        <section className="ws-sheet ws-sheet-pad xl:col-span-7" aria-labelledby="chart-title">
           <h2 id="chart-title" className="ws-sheet-title mb-3">
             Stock & Queue Trajectory
           </h2>
           <BenchmarkChart variants={result.variants} hours={hours} disruption={disruption} />
         </section>
 
-        <section className="ws-sheet xl:col-span-5" aria-labelledby="compare-title">
+        <section className="ws-sheet ws-sheet-pad xl:col-span-5" aria-labelledby="compare-title">
           <h2 id="compare-title" className="ws-sheet-title">
             Side-by-Side Comparison
           </h2>
@@ -202,7 +202,7 @@ export function BenchmarkLab({
         </section>
       </div>
 
-      <section className="ws-sheet" aria-labelledby="impact-title">
+      <section className="ws-sheet ws-sheet-pad" aria-labelledby="impact-title">
         <h2 id="impact-title" className="ws-sheet-title inline-flex items-center gap-2">
           <Wallet className="h-4 w-4" aria-hidden="true" />
           Techno-Economic & Environmental Impact
@@ -266,7 +266,7 @@ export function BenchmarkLab({
         </p>
       </section>
 
-      <section className="ws-sheet" aria-labelledby="sdg-title">
+      <section className="ws-sheet ws-sheet-pad" aria-labelledby="sdg-title">
         <h2 id="sdg-title" className="ws-sheet-title inline-flex items-center gap-2">
           <Leaf className="h-4 w-4" aria-hidden="true" />
           SDG Mapping

@@ -3,15 +3,13 @@
 import { CheckCircle2, FileSignature } from "lucide-react";
 import { useState } from "react";
 import { useWorkspace } from "@/components/shell/workspace-context";
-import { canRunCommand, type DemoRole } from "@/components/shell/workspaces";
 import { RoleGuardNotice } from "@/components/workspace/role-guard-notice";
+import { canRun } from "@/lib/access";
 import { recommendations } from "@/lib/engine/ews";
-import { approvePolicy, pendingPolicyStatus } from "@/lib/engine/sim";
+import { pendingPolicyStatus } from "@/lib/engine/sim";
 import type { PolicyRecommendation } from "@/lib/engine/types";
 import { formatSimClock, formatSlaClock } from "@/lib/telemetry/format";
 import { slaSnapshot } from "@/lib/telemetry/snapshots";
-
-const APPROVER_ROLES: readonly DemoRole[] = ["PEMDA"];
 
 function Checklist({
   items,
@@ -51,10 +49,11 @@ function Checklist({
 }
 
 function PendingMatrix({ status }: { status: "WATCH" | "CRISIS" }) {
-  const { sim, role, mutate } = useWorkspace();
+  const { sim, role, commands, pending } = useWorkspace();
   const items = recommendations(status, sim.cfg);
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
-  const allowed = canRunCommand(role, APPROVER_ROLES);
+  const allowed = canRun(role, "policy.approve");
+  const busy = pending === "policy.approve";
   const sla = slaSnapshot(sim);
 
   function toggle(id: string) {
@@ -84,21 +83,18 @@ function PendingMatrix({ status }: { status: "WATCH" | "CRISIS" }) {
           disabled={(item) => item.auto === true || !allowed}
           onToggle={toggle}
         />
-        {allowed ? null : <RoleGuardNotice allowed={APPROVER_ROLES} />}
+        {allowed ? null : <RoleGuardNotice action="policy.approve" />}
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3.5">
         <button
           type="button"
-          disabled={!allowed}
-          onClick={() =>
-            mutate((s) => {
-              approvePolicy(s, selectedIds);
-            })
-          }
+          disabled={busy}
+          aria-busy={busy}
+          onClick={() => void commands.approvePolicy(selectedIds)}
           className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           <FileSignature className="h-4 w-4" aria-hidden="true" />
-          Approve {status} Circular
+          {busy ? `Approving ${status} Circular` : `Approve ${status} Circular`}
         </button>
         <p className="text-xs text-muted">
           {selectedIds.length + items.filter((i) => i.auto).length} of {items.length} directives

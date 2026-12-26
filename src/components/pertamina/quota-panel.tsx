@@ -3,14 +3,13 @@
 import { Lock, Radio, Unlock } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useWorkspace } from "@/components/shell/workspace-context";
-import { canRunCommand, type DemoRole } from "@/components/shell/workspaces";
 import { RoleGuardNotice } from "@/components/workspace/role-guard-notice";
-import { setCrisisQuota, setLockOnWatch } from "@/lib/engine/sim";
+import { canRun } from "@/lib/access";
 import { QuotaConfigSchema, type QuotaConfig, type VehicleType } from "@/lib/engine/types";
 import { formatSimClock } from "@/lib/telemetry/format";
 
-const QUOTA_ROLES: readonly DemoRole[] = ["PERTAMINA"];
-const MQTT_TOPIC = "sitanggap/jember/pos/quota";
+/** Topic returned by POST /api/v1/pertamina/quota. */
+const MQTT_TOPIC = "sitanggap/jbr/pos/quota-config";
 
 const FIELDS: { key: VehicleType; label: string }[] = [
   { key: "motorcycle", label: "Motorcycle" },
@@ -28,8 +27,9 @@ function toDraft(quota: QuotaConfig): Draft {
   };
 }
 
-function QuotaForm({ quota, allowed }: { quota: QuotaConfig; allowed: boolean }) {
-  const { mutate } = useWorkspace();
+function QuotaForm({ quota }: { quota: QuotaConfig }) {
+  const { commands, pending } = useWorkspace();
+  const busy = pending === "quota.update";
   const [draft, setDraft] = useState<Draft>(() => toDraft(quota));
   const [errors, setErrors] = useState<Partial<Record<VehicleType, string>>>({});
 
@@ -54,14 +54,12 @@ function QuotaForm({ quota, allowed }: { quota: QuotaConfig; allowed: boolean })
       return;
     }
     setErrors({});
-    mutate((s) => {
-      setCrisisQuota(s, parsed.data);
-    });
+    void commands.updateQuota(parsed.data);
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <fieldset disabled={!allowed} className="grid gap-3 sm:grid-cols-3">
+      <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-3">
         <legend className="mb-2 text-sm font-semibold">Daily caps per plate</legend>
         {FIELDS.map(({ key, label }) => {
           const id = `quota-${key}`;
@@ -96,7 +94,8 @@ function QuotaForm({ quota, allowed }: { quota: QuotaConfig; allowed: boolean })
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          disabled={!allowed || !dirty}
+          disabled={busy || !dirty}
+          aria-busy={busy}
           className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Radio className="h-4 w-4" aria-hidden="true" />
@@ -109,12 +108,12 @@ function QuotaForm({ quota, allowed }: { quota: QuotaConfig; allowed: boolean })
 }
 
 export function QuotaPanel() {
-  const { sim, role, mutate, scene } = useWorkspace();
-  const allowed = canRunCommand(role, QUOTA_ROLES);
+  const { sim, role, commands, pending } = useWorkspace();
+  const allowed = canRun(role, "quota.update");
   const quota = sim.crisisMode.quota;
   const lockOnWatch = sim.cfg.lockOnWatch;
   const lastPush = [...sim.log].reverse().find((entry) => entry.text.startsWith("POS quota updated"));
-  const formKey = `${scene.id}-${quota.motorcycle}-${quota.car}-${quota.commercial}`;
+  const formKey = `${sim.scene ?? "seed"}-${quota.motorcycle}-${quota.car}-${quota.commercial}`;
 
   return (
     <section aria-labelledby="quota-panel-title" className="ws-sheet">
@@ -137,9 +136,9 @@ export function QuotaPanel() {
       </div>
 
       <div className="ws-sheet-body flex flex-col gap-5">
-        {allowed ? null : <RoleGuardNotice allowed={QUOTA_ROLES} />}
+        {allowed ? null : <RoleGuardNotice action="quota.update" />}
 
-        <QuotaForm key={formKey} quota={quota} allowed={allowed} />
+        <QuotaForm key={formKey} quota={quota} />
 
         <p className="text-xs text-muted">
           Active caps {quota.motorcycle}L / {quota.car}L / {quota.commercial}L ·{" "}
@@ -163,12 +162,8 @@ export function QuotaPanel() {
             aria-checked={lockOnWatch}
             aria-labelledby="lock-on-watch-label"
             aria-describedby="lock-on-watch-detail"
-            disabled={!allowed}
-            onClick={() =>
-              mutate((s) => {
-                setLockOnWatch(s, !lockOnWatch);
-              })
-            }
+            disabled={pending === "quota.update"}
+            onClick={() => void commands.updateQuota(quota, !lockOnWatch)}
             className="group relative inline-flex h-11 w-[4.25rem] shrink-0 items-center rounded-pill border border-line-strong bg-subtle px-1 aria-checked:border-accent aria-checked:bg-accent disabled:cursor-not-allowed disabled:opacity-60 md:h-9"
           >
             <span

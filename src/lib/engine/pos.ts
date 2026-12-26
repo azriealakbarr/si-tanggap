@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "./sha256";
 import type { AnprFrameInput, PosDecision, QuotaConfig, VehicleType } from "./types";
 
 const PLATE_PATTERN = /^([A-Z]{1,2})\s*(\d{1,4})\s*([A-Z]{1,3})$/;
@@ -12,10 +12,7 @@ export function parsePlate(text: string): string | null {
 
 /** Salted SHA-256 pseudonym for UU PDP (Law No. 27/2022) compliant crisis-only plate tracking. */
 export function pseudonymizePlate(normalizedPlate: string, salt = "sitanggap-jember-2026"): string {
-  const digest = createHash("sha256")
-    .update(`${salt}:${normalizedPlate}`)
-    .digest("hex")
-    .slice(0, 12);
+  const digest = sha256Hex(`${salt}:${normalizedPlate}`).slice(0, 12);
   return `plt_${digest}`;
 }
 

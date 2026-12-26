@@ -1,3 +1,4 @@
+import { step } from "./sim";
 import type { SimConfig, SimulationState, SpbuState, StockClass } from "./types";
 
 /**
@@ -74,4 +75,20 @@ export function publicStations(
 /** Next fixed official bulletin slot (every `intervalHours`, aligned to 00:00 WIB). */
 export function nextBulletinAt(t: number, intervalHours = 3): number {
   return (Math.floor(t / intervalHours) + 1) * intervalHours;
+}
+
+/**
+ * Projected return to NORMAL from the live state, assuming only decisions already
+ * taken (no further approvals). Runs the deterministic engine on a clone up to the
+ * scenario horizon; null means no recovery inside the horizon.
+ */
+export function projectNormalAt(sim: SimulationState): number | null {
+  if (sim.region.status === "NORMAL") return sim.t;
+  const probe = structuredClone(sim);
+  const maxTicks = Math.round((probe.cfg.scenario.days * 24) / probe.cfg.tickHours);
+  while (probe.tick < maxTicks) {
+    step(probe);
+    if (probe.region.status === "NORMAL") return probe.t;
+  }
+  return null;
 }

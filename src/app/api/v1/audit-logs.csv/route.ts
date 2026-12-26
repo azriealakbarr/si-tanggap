@@ -1,4 +1,4 @@
-import { auditCsv } from "@/lib/server/csv";
+import { auditCsv } from "@/lib/audit-csv";
 import { getRepository } from "@/lib/server/repository";
 
 export const dynamic = "force-dynamic";

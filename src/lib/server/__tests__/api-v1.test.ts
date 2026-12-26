@@ -20,11 +20,12 @@ import { POST as stepRoute } from "@/app/api/v1/step/route";
 import { DEFAULT_CONFIG } from "@/lib/engine/config";
 import { createScene } from "@/lib/engine/scenes";
 import { computeImpactMetrics, metrics, runScenario, step } from "@/lib/engine/sim";
-import { csvField } from "../csv";
+import { csvField } from "@/lib/audit-csv";
 import { publish } from "../events";
 import { createRepository, getRepository } from "../repository";
-import type { DemoRole } from "../roles";
-import { decodeState, encodeState, toJson } from "../serialize";
+import type { DemoRole } from "@/lib/access";
+import { decodeState, encodeState } from "@/lib/state-codec";
+import { toJson } from "../serialize";
 
 type Handler = (request: Request) => Response | Promise<Response>;
 

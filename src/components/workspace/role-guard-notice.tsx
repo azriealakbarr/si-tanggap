@@ -2,12 +2,16 @@
 
 import { Lock } from "lucide-react";
 import { useWorkspace } from "@/components/shell/workspace-context";
-import type { DemoRole } from "@/components/shell/workspaces";
+import { COMMAND_ROLES, permittedRoles, type CommandAction } from "@/lib/access";
 
-/** Read-only notice mirroring the API 403 FORBIDDEN_ROLE guard, with a one-click role switch. */
-export function RoleGuardNotice({ allowed }: { allowed: readonly DemoRole[] }) {
+/**
+ * Inline role guard hint mirroring the API `403 FORBIDDEN_ROLE` rule. The command
+ * button stays enabled, so an attempt still reaches the guard and raises the
+ * shell notice; this hint offers the same one-click role switch up front.
+ */
+export function RoleGuardNotice({ action }: { action: CommandAction }) {
   const { role, setRole } = useWorkspace();
-  const target = allowed[0];
+  const target = COMMAND_ROLES[action][0];
   return (
     <div
       role="note"
@@ -15,18 +19,17 @@ export function RoleGuardNotice({ allowed }: { allowed: readonly DemoRole[] }) {
     >
       <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
       <p className="min-w-0 flex-1">
-        Read-only for <span className="font-mono text-[13px]">{role}</span>. Requires{" "}
-        <span className="font-mono text-[13px]">{[...allowed, "ADMIN"].join(" / ")}</span>.
+        <span className="font-mono text-[13px]">{role}</span> lacks{" "}
+        <span className="font-mono text-[13px]">{action}</span>. Requires{" "}
+        <span className="font-mono text-[13px]">{permittedRoles(action).join(" / ")}</span>.
       </p>
-      {target ? (
-        <button
-          type="button"
-          onClick={() => setRole(target)}
-          className="inline-flex min-h-11 items-center rounded-sm border border-current px-3 text-sm font-semibold md:min-h-9"
-        >
-          Switch to {target}
-        </button>
-      ) : null}
+      <button
+        type="button"
+        onClick={() => setRole(target)}
+        className="inline-flex min-h-11 items-center rounded-sm border border-current px-3 text-sm font-semibold md:min-h-9"
+      >
+        Switch to {target}
+      </button>
     </div>
   );
 }

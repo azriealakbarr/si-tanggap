@@ -2,17 +2,15 @@
 
 import { CheckCircle2, Inbox, Truck } from "lucide-react";
 import { useWorkspace } from "@/components/shell/workspace-context";
-import { canRunCommand, type DemoRole } from "@/components/shell/workspaces";
 import { RoleGuardNotice } from "@/components/workspace/role-guard-notice";
-import { approveDiversion } from "@/lib/engine/sim";
+import { canRun } from "@/lib/access";
 import { formatSimClock } from "@/lib/telemetry/format";
 
-const DISPATCH_ROLES: readonly DemoRole[] = ["PERTAMINA"];
-
 export function BridgingInbox() {
-  const { sim, role, mutate } = useWorkspace();
+  const { sim, role, commands, pending } = useWorkspace();
   const diversion = sim.diversion;
-  const allowed = canRunCommand(role, DISPATCH_ROLES);
+  const allowed = canRun(role, "diversion.approve");
+  const busy = pending === "diversion.approve";
 
   return (
     <section aria-labelledby="bridging-inbox-title" className="ws-sheet">
@@ -86,20 +84,17 @@ export function BridgingInbox() {
           <div className="flex flex-col gap-3 border-t border-line px-5 py-3.5">
             {diversion.approvedAt === null ? (
               <>
-                {allowed ? null : <RoleGuardNotice allowed={DISPATCH_ROLES} />}
+                {allowed ? null : <RoleGuardNotice action="diversion.approve" />}
                 <div>
                   <button
                     type="button"
-                    disabled={!allowed}
-                    onClick={() =>
-                      mutate((s) => {
-                        approveDiversion(s);
-                      })
-                    }
+                    disabled={busy}
+                    aria-busy={busy}
+                    onClick={() => void commands.approveDiversion()}
                     className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Truck className="h-4 w-4" aria-hidden="true" />
-                    Approve & Dispatch Bridging Fleet
+                    {busy ? "Dispatching Bridging Fleet" : "Approve & Dispatch Bridging Fleet"}
                   </button>
                 </div>
               </>

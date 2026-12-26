@@ -1,4 +1,7 @@
+import { BLOCK_REASON_LABEL } from "@/lib/engine/anpr-presets";
 import type { SimulationState, SpeculatorRecord } from "@/lib/engine/types";
+import type { AnprEventRecord } from "@/lib/ledger";
+import { formatSimClock } from "@/lib/telemetry/format";
 
 const MAX_ROWS = 10;
 
@@ -9,7 +12,17 @@ const REASON_LABEL: Record<SpeculatorRecord["reason"], string> = {
 };
 
 /** Edge-AI speculator log: masked plates with UU PDP pseudonym tokens. */
-export function ViolationTable({ sim, tokens }: { sim: SimulationState; tokens: readonly string[] }) {
+export function ViolationTable({
+  sim,
+  tokens,
+  anprEvents,
+}: {
+  sim: SimulationState;
+  tokens: readonly string[];
+  /** Live Edge-AI POS verdicts synced via MQTT (POST /api/v1/pos/evaluate). */
+  anprEvents: readonly AnprEventRecord[];
+}) {
+  const live = anprEvents.filter((event) => !event.allowed).reverse().slice(0, MAX_ROWS);
   const rows = sim.speculators
     .map((record, index) => ({ record, token: tokens[index] ?? "plt_pending", index }))
     .filter(({ record }) => record.countToday > 0)
@@ -23,10 +36,10 @@ export function ViolationTable({ sim, tokens }: { sim: SimulationState; tokens: 
           Edge-AI Speculator Violations
         </h2>
         <p className="text-xs text-muted">
-          {rows.length} flagged plates · {Math.round(sim.totals.rejectedToday)} blocked attempts today
+          {rows.length + live.length} flagged plates · {Math.round(sim.totals.rejectedToday)} blocked attempts today
         </p>
       </div>
-      {shown.length === 0 ? (
+      {shown.length === 0 && live.length === 0 ? (
         <p className="ws-sheet-body text-sm text-muted">
           {sim.crisisMode.active
             ? "No blocked attempts recorded since the daily reset."
@@ -46,6 +59,25 @@ export function ViolationTable({ sim, tokens }: { sim: SimulationState; tokens: 
             </tr>
           </thead>
           <tbody>
+            {live.map((event) => (
+              <tr key={event.id}>
+                <td data-label="Masked plate" className="font-mono text-[13px]">
+                  {event.plateMasked ?? "Unreadable"}
+                </td>
+                <td data-label="UU PDP token" className="font-mono text-[13px] text-muted">
+                  {event.plateToken ?? "Not issued"}
+                </td>
+                <td data-label="Station">
+                  {event.station} · Pump {event.pump}
+                </td>
+                <td data-label="Detection">
+                  {BLOCK_REASON_LABEL[event.reason]} · live {formatSimClock(event.simHour)}
+                </td>
+                <td data-label="Attempts" className="num tabular-nums">
+                  1
+                </td>
+              </tr>
+            ))}
             {shown.map(({ record, token, index }) => (
               <tr key={index}>
                 <td data-label="Masked plate" className="font-mono text-[13px]">

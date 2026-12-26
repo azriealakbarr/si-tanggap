@@ -1,51 +1,14 @@
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
-import { DEFAULT_CONFIG } from "@/lib/engine/config";
-import { createScene } from "@/lib/engine/scenes";
-import type { BlockReason, SimulationState, VehicleType } from "@/lib/engine/types";
-import type { DemoRole } from "./roles";
-import { decodeState, encodeState } from "./serialize";
+import type { DemoRole } from "@/lib/access";
+import { appendAudit, capLedger, resetLedger, seedLedger, type Ledger } from "@/lib/ledger";
+import { decodeState, encodeState } from "@/lib/state-codec";
 
-export const SEED_SCENE = "crisis";
 const SCHEMA_VERSION = 1;
-const MAX_AUDIT = 5000;
-const MAX_ANPR_EVENTS = 500;
 
-type AuditOutcome = "applied" | "denied" | "blocked" | "allowed";
-
-export interface AuditEntry {
-  seq: number;
-  recordedAt: string;
-  simHour: number;
-  role: DemoRole;
-  action: string;
-  outcome: AuditOutcome;
-  detail: string;
-}
-
-export interface AnprEventRecord {
-  id: string;
-  simHour: number;
-  station: string;
-  pump: number;
-  vehicleType: VehicleType;
-  plateToken: string | null;
-  plateMasked: string | null;
-  allowed: boolean;
-  reason: BlockReason;
-  dispenseLiters: number;
-  requiresManualReview: boolean;
-  mqttTopic: string;
-}
-
-export interface StoreState {
+export interface StoreState extends Ledger {
   schemaVersion: typeof SCHEMA_VERSION;
-  revision: number;
-  nextAuditSeq: number;
-  sim: SimulationState;
-  audit: AuditEntry[];
-  anprEvents: AnprEventRecord[];
 }
 
 const StoredShapeSchema = z.object({
@@ -65,26 +28,11 @@ const StoredShapeSchema = z.object({
   anprEvents: z.array(z.object({ id: z.string() }).passthrough()),
 });
 
-function seedSim(): SimulationState {
-  const sim = createScene(SEED_SCENE, structuredClone(DEFAULT_CONFIG));
-  if (!sim) throw new Error(`Seed scene "${SEED_SCENE}" is not defined`);
-  return sim;
-}
-
 function seedState(): StoreState {
-  return {
-    schemaVersion: SCHEMA_VERSION,
-    revision: 0,
-    nextAuditSeq: 1,
-    sim: seedSim(),
-    audit: [],
-    anprEvents: [],
-  };
+  return { schemaVersion: SCHEMA_VERSION, ...seedLedger() };
 }
 
-function cap<T>(items: T[], max: number): void {
-  if (items.length > max) items.splice(0, items.length - max);
-}
+type AuditOutcome = Parameters<typeof appendAudit>[3];
 
 interface Repository {
   readonly mode: "memory" | "file";
@@ -153,16 +101,7 @@ export function createRepository(options: { mode: "memory" } | { mode: "file"; p
     outcome: AuditOutcome,
     detail: string,
   ): void {
-    target.audit.push({
-      seq: target.nextAuditSeq++,
-      recordedAt: new Date().toISOString(),
-      simHour: target.sim.t,
-      role,
-      action,
-      outcome,
-      detail,
-    });
-    cap(target.audit, MAX_AUDIT);
+    appendAudit(target, role, action, outcome, detail);
   }
 
   return {
@@ -175,7 +114,7 @@ export function createRepository(options: { mode: "memory" } | { mode: "file"; p
       refresh();
       state.revision += 1;
       const result = change(state);
-      cap(state.anprEvents, MAX_ANPR_EVENTS);
+      capLedger(state);
       persist();
       return result;
     },
@@ -187,10 +126,7 @@ export function createRepository(options: { mode: "memory" } | { mode: "file"; p
     },
     reset(role) {
       refresh();
-      const revision = state.revision + 1;
-      state = seedState();
-      state.revision = revision;
-      audit(state, role, "demo.reset", "applied", `Golden seed restored to "${SEED_SCENE}" scene`);
+      state = { schemaVersion: SCHEMA_VERSION, ...resetLedger(state.revision, role) };
       persist();
       return state;
     },

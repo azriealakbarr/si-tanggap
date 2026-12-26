@@ -10,7 +10,7 @@ import { StockOutlookChart } from "./stock-outlook-chart";
 import { ViolationTable } from "./violation-table";
 
 export function PemdaWorkspace({ speculatorTokens }: { speculatorTokens: readonly string[] }) {
-  const { sim } = useWorkspace();
+  const { sim, anprEvents } = useWorkspace();
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
       <SimClockBar />
@@ -20,7 +20,7 @@ export function PemdaWorkspace({ speculatorTokens }: { speculatorTokens: readonl
         <StockOutlookChart sim={sim} />
         <DecisionMatrix />
       </div>
-      <ViolationTable sim={sim} tokens={speculatorTokens} />
+      <ViolationTable sim={sim} tokens={speculatorTokens} anprEvents={anprEvents} />
       <DecisionLog sim={sim} />
     </div>
   );

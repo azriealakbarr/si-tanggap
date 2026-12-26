@@ -3,9 +3,8 @@ import { pseudonymizePlate } from "@/lib/engine/pos";
 import { createSim } from "@/lib/engine/sim";
 
 /**
- * Server-side UU PDP tokens for the deterministic speculator pool (index-aligned
- * with SimulationState.speculators). Hashing uses node:crypto, so it never ships
- * to the browser bundle.
+ * UU PDP tokens for the deterministic speculator pool (index-aligned with
+ * SimulationState.speculators), computed once at render on the server.
  */
 export function buildSpeculatorTokens(): string[] {
   const sim = createSim(DEFAULT_CONFIG, { withSystem: true });

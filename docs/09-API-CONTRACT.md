@@ -30,3 +30,13 @@ Unauthorized mutations MUST return **HTTP `403 FORBIDDEN`** with `{ success: fal
 | `GET` | `/api/v1/audit-logs.csv` | Any | Exports governance decision log & SLA compliance as RFC-4180 CSV (`text/csv`). |
 | `POST` | `/api/v1/demo/reset` | Any | Restores deterministic `crisis` Golden Seed and broadcasts `demo.reset`. |
 | `GET` | `/api/v1/events` | Any | Server-Sent Events (`text/event-stream`) broadcasting real-time state updates across open browser tabs. |
+
+## Implementation Notes (T4)
+- **Role resolution:** `X-Demo-Role` header, then `sitanggap_role` cookie, then `PUBLIC`. Unknown values are ignored. Denied attempts are written to the audit log with outcome `denied`.
+- **Error codes:** `400 INVALID_JSON`, `400 VALIDATION_ERROR` (unknown fields are rejected), `403 FORBIDDEN_ROLE`, `409 NO_PENDING_POLICY`, `409 NO_PENDING_DIVERSION`, `413 PAYLOAD_TOO_LARGE` (bodies over 16 KiB).
+- **JSON numbers:** non-finite engine values (for example `r` with no consumption) serialize as `null`; `everEmpty` serializes as a sorted array.
+- **`GET /api/v1/state`:** `{ revision, dataLabel, snapshot, metrics, stockOutlook, slaCompliance, pending: { policy, recommendations, diversion }, anprEvents }`. `revision` increases on every applied mutation, including reset.
+- **`POST /api/v1/pos/evaluate`:** raw plates are never persisted or broadcast. Stored ANPR events keep only the masked plate (`P 6*** RW`) and the salted SHA-256 token.
+- **CSV columns:** `record_type,ref,sim_hour,role,action,outcome,detail,recorded_at` with CRLF line endings. Rows are `audit` entries, one `sla` row per SLA record (`on-time`, `late`, `breached`, `superseded`, `pending`), and one `sla_summary` row. Fields starting with `=`, `+`, `-`, `@`, tab or CR are prefixed with `'`.
+- **SSE:** each message is `id: <n>`, `event: <type>`, `data: <json>`. Payloads carry `revision` so tabs can refetch `/api/v1/state`. A `: heartbeat` comment is sent every 15 s.
+- **Persistence:** `SITANGGAP_STATE_PATH` (default `.sitanggap-state.json`) is written atomically (temp file + rename). A corrupt file is moved to `<path>.corrupt` and the `crisis` seed is restored. `SITANGGAP_DATA_MODE=memory` (set by Vitest) keeps state in memory only. Reset clears the audit log and records a single `demo.reset` entry.

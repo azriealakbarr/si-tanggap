@@ -6,30 +6,27 @@ SI-TANGGAP is an independent civic governance layer for Jember Regency. Its mark
 
 | File | Use |
 | :--- | :--- |
-| `sitanggap-symbol.svg` | Square symbol (64 × 64 grid). Favicons, app rail, avatars, poster corners. |
+| `sitanggap-symbol.svg` | Square symbol (64 × 64 grid). Favicons, headers, avatars, poster corners. |
 | `sitanggap-horizontal.svg` | Symbol + wordmark lockup (320 × 64). Paper headers, poster title band, video lower thirds. |
 | `src/app/icon.svg` | Browser favicon served by Next.js. Same geometry as the symbol. |
 | `src/components/brand/brand-mark.tsx` | In-app React symbol that follows theme tokens (Light and Dark). |
 
 ## The mark
 
-The symbol is built from three geometric parts on a 64-unit grid:
+One letter folded in four, seen from the side. The four folds are the four copies of the circular (Regency, Pertamina, pumps, citizens) and together they read as an S.
 
-1. **Civic shield** (`M32 4 L54 11 V29 ... Z`): public-sector protection of the fuel supply.
-2. **Fuel drop** (white, centered on x = 32): the commodity being governed.
-3. **Corridor ribbon** (polyline with an end node): the resilience ratio `R = Th / T_ETA` recovering along the supply corridor from TBBM to the 41 SPBUs.
-
-The wordmark is hand-drawn monoline geometry (3.5-unit stroke, square terminals, miter limit 1.5), outlined so it renders identically without any installed font. The hyphen carries the accent color.
+The in-app lockup sets the name in Darker Grotesque next to the symbol. The horizontal SVG carries the same name as outlines, so it renders without any installed font.
 
 ## Color
 
 | Token | Light | Dark | Role in the mark |
 | :--- | :--- | :--- | :--- |
-| Civic Dispatch Cobalt | `#1D4ED8` | `#60A5FA` | Shield, ribbon, wordmark hyphen |
-| On-accent | `#FFFFFF` | `#0B1219` | Fuel drop |
-| Ink | `#0F172A` | `#F1F5F9` | Wordmark letters |
+| `--brand-fold` | `#2F43E8` | `#8FA0FF` | First and third fold |
+| `--brand-shade` | `#1B2AA8` | `#4C60F2` | Second fold, in shade |
+| `--brand-tip` | `#8FA0FF` | `#D5DBFF` | Last fold |
+| `--text-primary` | `#14161F` | `#ECEEF6` | Wordmark letters |
 
-Use the static SVG files (Light values) on light or mid backgrounds. On dark backgrounds the static symbol still holds (cobalt shield, white drop). For a dark lockup, swap the wordmark ink to `#F1F5F9`. In the app, `BrandSymbol` switches automatically through CSS variables.
+Use the static SVG files (Light values) on light backgrounds. In the app, `BrandSymbol` switches automatically through CSS variables.
 
 ## Clear space and minimum size
 
@@ -40,12 +37,12 @@ Use the static SVG files (Light values) on light or mid backgrounds. On dark bac
 
 ## Do not
 
-- Recolor the shield in red, green, or any Pertamina brand color.
+- Recolor the folds in red, green, or any Pertamina brand color.
 - Add gradients, glows, drop shadows, sparkles, or 3D effects.
 - Rotate, skew, outline, or place the mark inside another badge shape.
 - Rebuild the wordmark in a different typeface or change its letter spacing.
-- Separate the corridor ribbon from the drop or use the drop alone as the logo.
+- Flatten the folds to one color, or drop one of the four.
 
 ## Typography pairing
 
-Product typography stays in the UI system (DESIGN.md §3): Space Grotesk for display, IBM Plex Sans for body and figures, JetBrains Mono for 12 to 13 px telemetry only.
+Product typography stays in the UI system (DESIGN.md §3): Darker Grotesque for display and key figures, Golos Text for body, Sometype Mono for machine values only.

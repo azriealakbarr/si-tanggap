@@ -13,7 +13,7 @@
 - **Logistics Bottleneck:** Jember Regency relies on `TBBM Tanjungwangi` (Banyuwangi), absorbing ~40% of its volume (~650 kL/day across 41 stations: 40 SPBUs + 1 fishermen SPBUN in Puger). The Jul 2025 Mount Gumitir closure and Sep 2026 Ketapang Port congestion stretched delivery times from 7h to 12h+ and pushed realized demand to 952 kL/day (+45%).
 - **Quantitative Survey (`n = 128` Jember fuel users):**
   - Multiple linear regression: `R² = 0.667` (`Adj. R² = 0.656`, `F(4, 123) = 61.645`, `p < 0.001`).
-  - Social influence (`X4`) is the dominant direct driver (`β = 0.705`, `t = 11.330`, `p < 0.001`); information asymmetry (`X1`) and perceived disruption (`X2`) significantly elevate anxiety (`X3`, `R² = 0.517`).
+  - Social influence (`X4`) is the dominant direct driver (`β = 0.705`, `t = 11.330`, `p < 0.001`); together with information asymmetry (`X1`) and perceived disruption (`X2`) it significantly elevates anxiety (`X3`, `R² = 0.517`).
   - Only **3.1%** first learned of shortages from official Government/Pertamina channels (vs 55.5% social media, 29.7% word-of-mouth).
   - **82.0%** purchased black-market retail fuel (median IDR 15,000/L; 16.3% paid >= IDR 20,000/L) despite only **10.9%** hoarding at home, confirming organized commercial scalpers drive tank depletion.
   - **72.7%** earn < IDR 1M/month; **54.7%** were late or unable to work/attend school; emergency WFH/remote schooling circulars arrived **5 days (120 hours)** late in Jul 2025.

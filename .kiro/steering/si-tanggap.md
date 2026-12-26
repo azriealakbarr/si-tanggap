@@ -8,8 +8,8 @@ Keep token usage low: read `AGENTS.md` and `docs/04-TODO.md` first, then load ON
 ## Core Invariants
 1. **Civic Dispatch Operational Voice (Zero AI Slop / Zero Meta-Copy):**
    - Never write tutorial or demo explainer prose inside workspace UI. Write terse regional energy command labels (`Regency Command Desk`, `R = Th / T_ETA`, `Edge-AI ANPR Lock`, `SLA < 24h`, `Simulated Telemetry Sandbox`).
-   - Strictly separate `Area Landing` (`/`) from `Area Application` (`/pemda`, `/pertamina`, `/pos`, `/public`, `/simulation` inside a collapsible left sidebar `AppShell`).
-   - Follow `DESIGN.md` (**Civic Dispatch & Energy Telemetry Desk**: Cool Slate Mist `#F1F4F8` / Deep Maritime Slate `#0B1219`, Civic Dispatch Navy `#1D4ED8`, `Space Grotesk` + `IBM Plex Sans` + `JetBrains Mono`).
+   - Strictly separate `Area Landing` (`/`) from `Area Application` (`/pemda`, `/pertamina`, `/pos`, `/public`, `/simulation` under the sheet-tab `AppShell`).
+   - Follow `DESIGN.md` (**One Letter, Four Copies**: warm grey desk `#ECEDE8`, white / pink / yellow / blue copies, carbon cobalt `#2F43E8`, `Darker Grotesque` + `Golos Text` + `Sometype Mono`).
    - Zero em-dashes, zero fabricated statistics, zero fictional testimonials, zero dead controls.
 2. **Deterministic-First Engine:**
    - All EWS ratio `R`, Edge-AI ANPR quota lock, 41-SPBU discrete-time simulation, and techno-economic/CO2 calculations live exclusively in `src/lib/engine/` tested with Vitest.

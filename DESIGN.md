@@ -1,79 +1,106 @@
-# DESIGN.md — SI-TANGGAP Visual Identity, Tokens & Anti-Slop System
+# DESIGN.md: SI-TANGGAP Visual Identity, Tokens & Anti-Slop System
 
-> Single source of truth for SI-TANGGAP v2's visual language (**Civic Dispatch & Energy Telemetry Desk**).
-> This design system is intentionally authored from scratch for regional energy infrastructure and public crisis command.
+> Single source of truth for SI-TANGGAP v2's visual language: **One Letter, Four Copies**.
 
-## 1. Design Read & Liveliness Dials
+## 1. The idea
 
-### Area 1: Civic Overview & Architecture Showcase (`/`)
-> **Reading this as:** International competition overview for GIC 2026 judges evaluating digital governance and social equity impact, in a **Civic Telemetry & Infrastructure Editorial** language, dial **`ENERGY 2 / RHYTHM 3 / MOTION 2`**.
+The 2025 circular reached Jember residents 120 hours late. The product exists to get that one letter signed and into four hands at once, so the interface is a carbon-copy form set: the Regency signs the white sheet, Pertamina holds the pink copy, the pumps the yellow one, citizens the blue one.
 
-### Area 2: Operational Command Workspaces (`/pemda`, `/pertamina`, `/pos`, `/public`, `/simulation`)
-> **Reading this as:** Multi-agency crisis dispatch consoles for Jember Regency Government, Pertamina Patra Niaga, SPBU Edge-AI POS operators, and Jember commuters, in a **Calm Civic Dispatch Desk** language, dial **`ENERGY 1 / RHYTHM 2 / MOTION 1`**.
+- **Colour means recipient.** Pink, yellow and blue always name whose copy it is: tabs, first sheet of each workspace, recipient chips, landing panels. Never use them as decoration.
+- **Cobalt means signature.** `--accent-primary` is the ink of carbon paper: use it for the primary action, the word "Signed" on a signed record, links on a map route and the "with SI-TANGGAP" series.
+- **Red means trouble.** `--status-crisis-fg` marks crisis state and stations that run dry before their tanker.
+- **Paper, not cards.** Flat sheets with 16 px corners on a warm grey desk, hairline rules, a 3 px ink rule under a sheet's heading line. No gradients, glass panels or eyebrow labels. Shadows belong only to things that really float: the 3D relief, menus, popups, toasts.
 
-### Identity Motif (Swap-the-Logo Test)
-**The Corridor Ratio `R` Telemetry Ribbon & Escalation Strip:** Operational screens anchor on a crisp top telemetry ribbon showing regional resilience ratio (`R = Th / T_ETA`), active alert tier (`NORMAL` / `WATCH` / `CRISIS`), SLA countdown (`< 24h`), and Edge MQTT sync state (`41/41 NODES ONLINE`), paired with an interactive SVG **Supply Corridor & Escalation Flow Diagram** (`TBBM Tanjungwangi / Malang / Surabaya -> 41 Jember SPBUs -> Edge ANPR POS -> Pemda SLA -> Public Portal`).
+Motifs: the letter folded in four (logo), the paper relief of eastern East Java, lifted out along its coastline with the four coloured copies as its strata (landing 3D scene; never on a rectangular board), tally marks for survey respondents. No tilted badges or rubber stamps: a signed record says so in plain type.
 
 ---
 
-## 2. Color Tokens (WCAG AA Verified in Light & Dark Modes)
+## 2. Color Tokens (WCAG AA verified in Light & Dark, `src/app/__tests__/contrast.test.ts`)
 
-Active palette uses **2 core cool-slate neutrals + 1 Civic Dispatch Navy/Cobalt accent + 3 semantic alert tier tokens**. Never imitate Pertamina's corporate red-blue-green logo chrome; SI-TANGGAP is an independent civic governance layer.
+Never imitate Pertamina's corporate red-blue-green chrome; SI-TANGGAP is an independent civic governance layer.
 
-| CSS Variable | Light Mode (Cool Slate Mist) | Dark Mode (Deep Maritime Slate) | Purpose (`R-31`) |
+| CSS Variable | Light | Dark | Purpose |
 | :--- | :--- | :--- | :--- |
-| `--bg-canvas` | `#F1F4F8` | `#0B1219` | Cool neutral dispatch canvas separating data sheets without glare |
-| `--bg-surface` | `#FFFFFF` | `#131D28` | Clean foreground telemetry sheet for tables, maps, and SLA queues |
-| `--bg-subtle` | `#E5EBF3` | `#1B2836` | Inset well for table headers, telemetry strips, and MQTT logs |
-| `--bg-inverse` | `#0F172A` | `#F1F5F9` | High-contrast inverse focal card (1 per workspace view) for active regional status |
-| `--text-primary` | `#0F172A` | `#F1F5F9` | >= 14:1 contrast for dense operational tables and numeric readouts |
-| `--text-muted` | `#475569` | `#94A3B8` | >= 5.5:1 contrast for timestamps, station codes, and metadata |
-| `--border-subtle` | `#CBD5E1` | `#253447` | Hairline dividers inside sheets; no heavy nested box borders |
-| `--border-strong` | `#64748B` | `#64748B` | >= 3.0:1 non-text contrast for form inputs, controls, and active outlines |
-| `--accent-primary` | `#1D4ED8` | `#60A5FA` | Civic Dispatch Cobalt reserved for primary CTA, active nav, and corridor links |
-| `--accent-hover` | `#1E40AF` | `#93C5FD` | Distinct interactive hover paired with subtle border/state feedback |
-| `--accent-on-primary` | `#FFFFFF` | `#0B1219` | >= 7.0:1 foreground text on primary buttons |
-| `--accent-soft` | `#DBEAFE` | `#172554` | Active sidebar pill and selected station row highlight |
-| `--accent-on-soft` | `#1E3A8A` | `#BFDBFE` | >= 7.5:1 label ink inside active pills and corridor tags |
-| `--status-normal-bg` / `-fg` | `#DCFCE7` / `#047857` | `#052E16` / `#6EE7B7` | `NORMAL` / Safe (>24h stock) paired with `ShieldCheck` icon + text |
-| `--status-watch-bg` / `-fg` | `#FEF3C7` / `#B45309` | `#451A03` / `#FCD34D` | `WATCH` (6-24h stock) & Sandbox badge paired with `AlertTriangle` icon + text |
-| `--status-crisis-bg` / `-fg` | `#FEE2E2` / `#B91C1C` | `#450A0A` / `#FCA5A5` | `CRISIS` (<6h stock / blocked) paired with `OctagonAlert` icon + text |
-| `--focus-ring` | `#1D4ED8` | `#60A5FA` | `2px solid` with `2px` offset on `:focus-visible` across all interactive controls |
+| `--bg-canvas` | `#ECEDE8` | `#0E1018` | The desk under the sheets, landing page ground |
+| `--bg-surface` | `#FFFFFF` | `#181B27` | White copy, data sheets, floating header |
+| `--bg-subtle` | `#F4F5F1` | `#242838` | Segmented controls, chart readouts, map ground |
+| `--text-primary` | `#14161F` | `#ECEEF6` | Ink: text, 3 px rules, primary corridor |
+| `--text-muted` | `#565A69` | `#A8ADC0` | Owners, timestamps, metadata |
+| `--border-subtle` | `#D5D7D2` | `#31364A` | Hairline dividers |
+| `--border-strong` | `#70747F` | `#7C839A` | Inputs, secondary buttons (>= 3:1) |
+| `--accent-primary` | `#2F43E8` | `#9AA8FF` | Carbon cobalt |
+| `--accent-hover` | `#1B2AA8` | `#BAC4FF` | Hover on the primary action |
+| `--accent-on-primary` | `#FFFFFF` | `#0C1030` | Label on the primary action |
+| `--accent-soft` / `--accent-on-soft` | `#E4E8FF` / `#1B2AA8` | `#262F6B` / `#DCE1FF` | Selected row, chart area, highlighted option |
+| `--status-normal-bg` / `-fg` | `#DCEFE3` / `#17633E` | `#143526` / `#8FD8AF` | `NORMAL` / Safe, with icon + text |
+| `--status-watch-bg` / `-fg` | `#FCE8C4` / `#854800` | `#3D2B0B` / `#F3C66E` | `WATCH`, with icon + text |
+| `--status-crisis-bg` / `-fg` | `#FCDDD8` / `#B8200F` | `#4A1712` / `#FFA99C` | `CRISIS` / blocked, with icon + text |
+| `--ply-pertamina` | `#FFD3DC` | `#F2B9C6` | Pink copy |
+| `--ply-pumps` | `#FFE79A` | `#EBD077` | Yellow copy |
+| `--ply-citizens` | `#CFD9FF` | `#B4C1FA` | Blue copy |
+| `--ply-ink` / `--ply-muted` | `#14161F` / `#444856` | `#14161F` / `#363A48` | Text on a coloured copy (dark ink in both modes) |
+| `--ply-normal` | `#17633E` | `#0F4A2D` | Green verdict on a coloured copy |
+| `--ply-accent` / `--ply-crisis` | `#1B2AA8` / `#8F1810` | `#17238C` / `#7D130C` | Cobalt and red on a coloured copy |
+| `--brand-fold` | `#2F43E8` | `#8FA0FF` | Logo: outer folds |
+| `--brand-shade` | `#1B2AA8` | `#4C60F2` | Logo: folds in shade |
+| `--brand-tip` | `#8FA0FF` | `#D5DBFF` | Logo: last fold |
+| `--map-water` | `#D3DAF8` | `#1B2350` | Sea and rivers on the vector basemap |
+| `--relief-focus` | `#FFFFFF` | `#CFD6F5` | Relief: Jember Regency |
+| `--relief-land` | `#CDCEC4` | `#4A5274` | Relief: neighbouring regencies |
+| `--relief-road` | `#14161F` | `#FFE08A` | Relief: open detour road |
+| `--focus-ring` | `#2F43E8` | `#9AA8FF` | `2px solid`, `2px` offset on `:focus-visible` |
+
+`data-ply="regency | pertamina | pumps | citizens | test"` sets `--sheet-bg`, `--sheet-ink`, `--sheet-muted` and `--sheet-accent`. Use the `bg-sheet` / `text-on-sheet` utilities inside it.
 
 ---
 
-## 3. Typography & Radius Hierarchy
+## 3. Typography & Radius
 
-All fonts are self-hosted via `next/font/local` from `@fontsource-variable` packages (OFL-1.1; zero render-blocking stylesheets, no build-time network fetch):
-1. **`Space Grotesk` (`--font-display`):** Hero headline, section titles, and focal status headers. Geometric civic-engineering authority.
-2. **`IBM Plex Sans` (`--font-sans`):** Primary UI body, labels, tables, and KPI figures with `font-variant-numeric: tabular-nums`.
-3. **`JetBrains Mono` (`--font-mono`):** Restricted to `12px-13px` machine telemetry: station codes (`54.681.04`), normalized plates (`P 6104 RW`), UU PDP tokens (`plt_9a4c...`), ratio `R`, SLA clock (`22:15:00`), and MQTT topics. Never used for large headings.
+Self-hosted via `next/font/local` from `@fontsource-variable` packages (OFL-1.1; no build-time network fetch):
+1. **`Darker Grotesque` (`--font-display`):** headlines and key figures at weight 800, leading 0.82 to 1.1, tracking -0.02em. Weight 500 for reference figures and the "without" run. `size-adjust: 118%` compensates its small x-height.
+2. **`Golos Text` (`--font-sans`):** body, labels, tables, controls; tabular numerals.
+3. **`Sometype Mono` (`--font-mono`):** machine values only: clocks, station codes, plates, UU PDP tokens, MQTT topics.
 
-### Radius System
-- `--radius-xs: 6px` -> Station codes, plate tags, MQTT topic badges.
-- `--radius-sm: 10px` -> Inputs, buttons, selects, segmented scene controls.
-- `--radius-md: 14px` -> Borderless `.ws-sheet` panels, focal status card, dialogs.
-- `--radius-pill: 9999px` -> Reserved for status badges (`NORMAL` / `WATCH` / `CRISIS`), `Simulated Telemetry Sandbox` pill, and AppShell nav rail circles.
+Sentence case everywhere except engine enums (`CRISIS`, `BLOCKED`). Radii: `--radius-xs: 4px` for chips, `--radius-sm: 8px` for controls, `--radius-md: 16px` for sheets, `12px` on the top corners of sheet tabs and on menus. Fully round shapes only for switches and map marks.
 
 ---
 
-## 4. Area Map & Collapsible AppShell
+## 4. Area Map
 
-| Area | Routes | Chrome | Dials |
-| :--- | :--- | :--- | :--- |
-| **Area Landing** | `/` | Clean editorial top header + GIC 2026 attribution footer | `ENERGY 2 / RHYTHM 3 / MOTION 2` |
-| **Area Application** | `/pemda`, `/pertamina`, `/pos`, `/public`, `/simulation` | Collapsible left sidebar AppShell (`264px` -> `76px` circular icon rail on `>=1200px`, rail default on `768-1199px`, focus-trapped `<dialog>` drawer on `<768px`) | `ENERGY 1 / RHYTHM 2 / MOTION 1` |
+| Area | Routes | Chrome |
+| :--- | :--- | :--- |
+| **Area Landing** | `/` | Floating header, three-act 3D relief driven by scroll (road closed, detour, signed), then evidence sections on the open desk, footer |
+| **Area Application** | `/pemda`, `/pertamina`, `/pos`, `/public`, `/simulation` | Sheet tabs on top, each with the office name and its one job below it (one row from `1024px`; brand row plus four full-width tabs below that), Sandbox strip at the bottom |
 
-### Top Operational Utility Bar (Area Application)
-- Left: Sidebar toggle + concise page `h1` + static context pill (`Jember Regency · 41 SPBUs · 650 kL/day`).
-- Right: Scene Preset selector (`normal` / `watch` / `crisis` / `anpr-block` / `diversion` / `response` / `recovered`), Role Switcher (`PEMDA` / `PERTAMINA` / `POS_OPERATOR` / `PUBLIC`), `Simulated Telemetry Sandbox` badge, `Reset` button, and Light/Dark toggle.
+- **First sheet:** `.focal-card` in the colour of its copy: one `.sheet-headline` that states the situation, then the few figures behind it. One per workspace. All other panels are white `.ws-sheet`s.
+- **One screen, one question:** the first screen holds the decision and its evidence. Supporting tables, logs and technical values sit one click away in a `TabSheet`, with the count on the tab. Nothing is removed, only layered.
+- **Lists show the few that matter:** four stations that run dry first (Regency), four nearest plus the nearest Safe one (Citizens), then a button for all 41.
+- **Regency desk:** the first sheet is the circular itself: finding, SLA, four readouts, directives with recipient chips, signature. Beside it the map with the stations that run dry before their tanker. Below, tabs for the 48 h outlook, decision log, blocked plates and all stations.
+- **Pump lane pictures:** `public/lane/*.webp` are Blender renders of one forecourt, one camera. Box positions in `LANE_LAYOUT` come from the same renders, so a new picture needs new boxes.
+- **Sandbox strip:** a slim sticky bar with the `Simulated Telemetry Sandbox` label, clock and sync state. It also holds the **step link** (`Step 2 of 5 Send the tankers`), read from the live run by `next-step.ts`: a first-time visitor can finish the whole story by following that one button. Every demo-only control lives in the **Demo controls** panel and nowhere else, in plain words: Start over, Jump to a moment, Skip 1 hour (with the demo clock above it). They work from every desk.
+- **No roles in the UI:** each desk signs its commands with its own role. There is no role picker and no role warning; the `403` guard lives in the API.
+- **An action must visibly change something:** the pump camera starts at `READY` with nothing marked; the verdict and boxes appear only after **Check this vehicle**.
+- **Map marks:** hollow = supplied until the next tanker, filled red = runs dry first, plus shape and glyph per stock class. The vector basemap uses the theme's own ground and water so marks carry the colour. Terrain tilts the camera over real SRTM elevation.
 
 ---
 
 ## 5. Hard Anti-Slop Rules
 - **Zero em-dashes** in UI text; use commas, colons, or parentheses.
-- **Zero tutorial/meta-copy** inside workspaces (never write "Click below to simulate..."). Use authentic command labels (`Approve CRISIS Circular`, `Dispatch Bridging Fleet`, `Evaluate ANPR Frame`, `Publish Official Bulletin`).
-- **One inverse focal card per workspace view**; remaining panels are clean borderless `--bg-surface` sheets on `--bg-canvas` with hairline `--border-subtle` dividers.
-- **Responsive `.data-table`:** Transforms cleanly into stacked `data-label` rows below `768px` with zero horizontal overflow; all touch targets `>= 44px` on mobile/tablet.
-- **All 3 UI States:** Every API-backed workspace implements explicit Loading, Empty, and Error states.
-- **No fabricated claims:** Display only cited Jember survey/agency data and clearly tag live simulation numbers with `Simulated Telemetry Sandbox`.
+- **Zero tutorial/meta-copy** inside workspaces. Buttons say what happens (`Sign and send 4 copies`, `Approve and send tankers`, `Check next vehicle`).
+- **Responsive `.data-table`:** stacks into `data-label` rows below `768px` with zero horizontal overflow; touch targets `>= 44px` on mobile/tablet.
+- **All 3 UI states:** every API-backed workspace implements explicit Loading, Empty, and Error states.
+- **Motion:** the landing relief camera and the signature follow the reader's scroll; only the tankers move by themselves, slowly; readout digits roll only when a value changes; replays start only on request. `prefers-reduced-motion` shows the whole relief as a still and stacks the three acts.
+- **No fabricated claims:** display only cited Jember survey/agency data and tag simulation numbers with `Simulated Telemetry Sandbox` or "in simulation".
+
+---
+
+## 6. Component Libraries
+
+| Job | Library | Rule |
+| :--- | :--- | :--- |
+| 3D relief | `three` (GLTFLoader, meshopt) | One scene, `src/components/landing/relief-scene.ts`, loaded on demand. Model and light are baked in Blender (`public/landing-relief.glb`, `landing-relief.webp`, `landing-shadow.webp`); station colours come from the simulation. |
+| Scroll timeline, smooth scroll | `gsap` ScrollTrigger, `lenis` | Landing only. |
+| Maps | `maplibre-gl` with OpenFreeMap vector tiles | All map code goes through `src/components/maps/map-kit.ts`. Offline grid when tiles fail. |
+| Select, tabs, popover | `radix-ui` | Use `SelectField`, `TabSheet` and `PopoverButton` from `src/components/ui/`, never a native `<select>`. |
+| Moving digits | `@number-flow/react` | Regency readouts. |
+| Toasts | `sonner` | Only events caused by another desk (`src/components/shell/live-toasts.tsx`). |

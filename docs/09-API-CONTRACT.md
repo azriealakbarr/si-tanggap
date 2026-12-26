@@ -44,7 +44,7 @@ Unauthorized mutations MUST return **HTTP `403 FORBIDDEN`** with `{ success: fal
 ## Client Integration Notes (T5)
 - **`GET /api/v1/state?encoding=tagged`:** same store state, but the body is encoded with the lossless codec in `src/lib/state-codec.ts` (`Infinity` as `{ "$num": "Infinity" }`, `Set` as `{ "$set": [...] }`) and `data` carries only `{ revision, dataLabel, snapshot, anprEvents }`. The client store decodes it and recomputes metrics with the same engine. Without the query the plain JSON view above is unchanged.
 - **Shared command core:** route handlers and the offline `mock` store both call `src/lib/ledger.ts`; the role table lives in `src/lib/access.ts`. `POST /api/v1/pertamina/quota` applies `lockOnWatch` through the engine toggle `setLockOnWatch` (logs the policy push and engages the lock immediately when the region is already in `WATCH`).
-- **Per-tab role:** the store sends `X-Demo-Role` on every mutation (header wins over the shared cookie), so tabs in one browser can act as different agencies. Role switches still call `POST /api/v1/session/role` to keep the cookie aligned.
+- **Role per desk:** the store sends `X-Demo-Role` on every mutation (header wins over the cookie): the role of the open desk, or `ADMIN` for the sandbox controls (`/scene`, `/step`), which belong to no desk. The UI has no role picker; `POST /api/v1/session/role` remains for API clients.
 - **SSE consumption:** the store listens to all six event types, refetches state when the payload `revision` differs from its own, and refetches on every (re)connect. Each open tab holds one stream; HTTP/1.1 browsers allow 6 connections per host.
 
 ## Hosting Notes (Vercel)

@@ -1,10 +1,9 @@
 # DESIGN-RESOURCES — Curated External UI & Component References
 
-> External design-engineering references permitted across projects (adapted to SI-TANGGAP's Civic Dispatch & Energy Telemetry visual language in `DESIGN.md`).
+> External design-engineering references permitted across projects (adapted to SI-TANGGAP's One Letter, Four Copies visual language in `DESIGN.md`).
 
-1. **Application Shell & Collapsible Sidebar Navigation**
-   - Pattern: `21st.dev` / Soft Op collapsible left sidebar (`264px` open -> `76px` circular icon rail with fixed-position icons, right-side hover/focus tooltips, and focus-trapped mobile drawer).
-   - Reference: https://21st.dev/
+1. **Application Shell & Sheet Tabs**
+   - Pattern: carbon-copy form set: coloured sheet tabs on top, one Sandbox strip at the bottom (DESIGN.md §4).
 2. **Accessible Primitives & Dialogs**
    - Pattern: `shadcn/ui` accessible focus-trapped drawers, disclosures, switches, and keyboard-navigable tabs (implemented cleanly with native HTML `<dialog>`, ARIA roles, and Tailwind v4 tokens without bloating dependencies).
    - Reference: https://ui.shadcn.com/

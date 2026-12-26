@@ -10,10 +10,11 @@ npm run build
 npm start                     # api mode, http://localhost:3000
 ```
 
-- **Offline fallback:** `NEXT_PUBLIC_DATA_MODE=mock npm run build && npm start` runs the same ledger in the browser. Tabs still sync live through `localStorage` (the pill reads `Offline sandbox` instead of `SSE live`). If the API fails mid-take in api mode, the error panel offers **Continue in Offline Sandbox**.
+- **Offline fallback:** `NEXT_PUBLIC_DATA_MODE=mock npm run build && npm start` runs the same ledger in the browser. Tabs still sync live through `localStorage` (the strip reads `Runs in this browser` instead of `Live`). If the API fails mid-take in api mode, the error panel offers **Continue in Offline Sandbox**.
 - **Browser:** one Chromium window, 1440 x 900 viewport, 100% zoom, Light theme (toggle top right). Close other tabs on `localhost:3000`: browsers allow 6 HTTP/1.1 connections per host and every open workspace holds one SSE stream.
-- **Roles are pinned per tab.** A fresh tab takes the role of the first workspace it opens (`/pemda` -> `PEMDA`, `/pertamina` -> `PERTAMINA`, `/pos` -> `POS_OPERATOR`, `/public` -> `PUBLIC`) and keeps it while navigating. Open each tab directly on its workspace URL.
-- **Seed:** in any tab click **Reset Seed**. The header shows Scene `CRISIS awaiting SLA` and the pill `SSE live rev N`.
+- **The role follows the desk.** A tab acts as the desk it shows (`/pemda` -> `PEMDA`, `/pertamina` -> `PERTAMINA`, `/pos` -> `POS_OPERATOR`, `/public` -> `PUBLIC`). There is no role picker.
+- **Seed:** in any tab open **Demo controls** (bottom right) and click **Start over**. The bottom bar shows `Step 1 of 5 Sign the letter`.
+- **One-tab tour:** the bottom bar always links to the next task (sign, send tankers, check a vehicle, citizens, two-week test). Follow it when a judge drives.
 
 | Tab | URL | Role | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -27,47 +28,44 @@ npm start                     # api mode, http://localhost:3000
 | Time | Tab | Action | What the viewer must see |
 | :--- | :--- | :--- | :--- |
 | 0:00 | Landing `/` | Scroll hero and evidence ledger | Problem framing: `n = 128`, 3.1% official vs 55.5% social media |
-| 0:15 | A | Hold on the inverse focal card, then the corridor map | `CRISIS`, `R < 1.0`, SLA countdown under 24 h, 41 stations |
-| 0:30 | B (side by side with A) | Show `Bridging Dispatch Inbox: Empty` | Baseline before the decision |
-| 0:35 | A | Click **Approve CRISIS Circular** | B inbox switches to `1 pending` in under 1 s without reload; B pill revision increments |
-| 0:45 | D | Switch to D | `Active directives` now show WFH and priority lanes as active, same revision |
-| 0:55 | A | Navigate to Patra Niaga Dispatch inside Tab A (still `PEMDA`), click **Approve & Dispatch Bridging Fleet** | Red `Role restricted. 403 FORBIDDEN_ROLE` banner under the header with **Switch to PERTAMINA and retry**. Dismiss it and go back to Regency Command (do not retry here, Tab B dispatches) |
-| 1:05 | B | Click **Approve & Dispatch Bridging Fleet**, flip **Pre-emptive Lock on WATCH (v2)**, keep caps 5 / 20 / 60 and click **Push Quota via MQTT** only if you changed a cap | `Fleet dispatched`, TBBM Malang 180 kL/day + TBBM Surabaya Group |
-| 1:20 | C | Click **Evaluate Next Frame** (`P 6104 RW`, motorcycle + jerrycan) | `BLOCKED`, `jerrycan-detected`, `plt_...` token, MQTT topic `sitanggap/jbr/pos/violation-alert` |
-| 1:30 | A | Switch to A, scroll to Edge-AI Speculator Violations | New row `P 6*** RW ... live Day 2, 20:15` arrived via SSE |
-| 1:35 | C | Click **Evaluate** on `P 4001 SN` (clean car) | `APPROVED`, max `20 L` |
-| 1:40 | C | Optional: **Cut MQTT Uplink**, evaluate one frame, **Restore MQTT Uplink** | `Redis queued` row, then flushed and synced |
-| 1:50 | D | Type a hoax report, **Submit Report** | Receipt `RPT-001 Under verification` |
-| 2:00 | `/simulation` | Show focal card, sensitivity toggles, comparison table, impact panel | No System vs v1 vs v2, avoided black-market cost (IDR), avoided idling CO2 (kg) |
-| 2:20 | `/simulation` | Click **Export Audit CSV** | `sitanggap-audit-log.csv` downloads (policy, diversion, quota, POS violation, report, denied attempt, SLA rows) |
-| 2:30 | any | Click **Reset Seed** | All tabs return to the seed on the next revision |
+| 0:15 | A | Hold on the circular sheet, then the station map | `CRISIS`, `R < 1.0`, SLA countdown under 24 h, 41 stations |
+| 0:30 | B (side by side with A) | Show **Request for extra fuel** at `None yet` | Baseline before the decision |
+| 0:35 | A | Click **Sign and send 4 copies** | B shows `Waiting for your dispatch` without reload; the feed revision increments |
+| 0:45 | D | Switch to D | `Also in force` now lists work from home and priority lanes |
+| 1:05 | B | Click **Approve and send tankers**, flip **Start limits earlier, at Watch**, keep caps 5 / 20 / 60 and click **Send to 41 stations** only if you changed a cap | `Extra fuel sent`, TBBM Malang 180 kL/day + TBBM Surabaya Group |
+| 1:20 | C | Click **Check this vehicle** (`P 6104 RW`, motorcycle + jerrycan) | `BLOCKED`, `Jerrycan detected`; the **Technical details** tab shows the `plt_...` token and MQTT topic `sitanggap/jbr/pos/violation-alert` |
+| 1:30 | A | Switch to A, open the **Blocked plates** tab | New row `P 6*** RW ... live Day 2, 20:15` arrived via SSE |
+| 1:35 | C | Click **Check** on `P 4001 SN` (clean car) | `APPROVED`, max `20 L` |
+| 1:40 | C | Optional: **Test offline**, check one vehicle, **Go back online** | `1 waiting to sync`, then `1 synced now` |
+| 1:50 | D | Click **Report a hoax**, type it, **Send report** | Receipt `RPT-001 Under verification` |
+| 2:00 | `/simulation` | Show the three big figures, change the two values, then the results and savings tables | Without SI-TANGGAP vs Limits at Crisis vs Limits from Watch, avoided black-market cost (IDR), avoided idling CO2 (kg) |
+| 2:20 | `/simulation` | Under **Your run so far**, click **Download the record (CSV)** | `sitanggap-audit-log.csv` downloads (policy, diversion, quota, POS violation, report, denied attempt, SLA rows) |
+| 2:30 | any | Open **Demo controls**, click **Start over** | All tabs return to the seed on the next revision |
 
 Narration cue for the SLA: the circular closes the SLA within the 24 h window in the sandbox; the Jul 2025 baseline circular arrived 120 hours late (survey and agency reports).
 
 ## 3. Recovery moves during a take
 
-- **Wrong role in a tab:** use the inline **Switch to ...** button or the Role selector; the banner button re-runs the denied command.
-- **Pill shows `SSE reconnecting`:** the stream retries every 3 s and refetches state on reconnect. Wait for `SSE live`.
-- **Stale scene:** pick a Scene preset (requires `PEMDA` or `PERTAMINA`) or click **Reset Seed** (any role).
-- **Advance the clock:** **Advance 1 h** on Regency Command or Patra Niaga Dispatch (`POST /api/v1/step`, 4 ticks).
+- **Strip shows `Reconnecting`:** the stream retries every 3 s and refetches state on reconnect. Wait for `Live`.
+- **Stale scene:** open **Demo controls**, pick under **Jump to a moment** (works from every desk) or click **Start over** (any role).
+- **Advance the clock:** **Skip 1 hour** in **Demo controls** (works from every desk) (`POST /api/v1/step`, 4 ticks).
 
 ## 4. Screenshot checklist (Full Paper and Poster)
 
 Capture at 1440 x 900 with device scale factor 2 (`@2x`, close to 300 DPI at poster column width). Capture each in Light; capture items marked * in Dark as well.
 
-- [ ] Landing hero with Before/After toggle on `SI-TANGGAP v2`
-- [ ] `/pemda` focal card + corridor map in `CRISIS` before approval *
-- [ ] `/pemda` decision matrix after **Approve CRISIS Circular** (SLA closed)
+- [ ] Landing hero with the 3D relief (closed road, detour, signed), and the two-week test table
+- [ ] `/pemda` circular sheet + station map in `CRISIS` before approval *
+- [ ] `/pemda` signed circular after **Sign and send 4 copies** (SLA closed)
 - [ ] `/pertamina` inbox with pending request beside `/pemda` (two-window composite showing the same `rev`)
-- [ ] `/pertamina` after dispatch with Lock on WATCH enabled *
-- [ ] `403 FORBIDDEN_ROLE` banner with one-click role switch
-- [ ] `/pos` `BLOCKED (jerrycan-detected)` with camera HUD *
-- [ ] `/pos` `APPROVED (20L cap)` for `P 4001 SN`
+- [ ] `/pertamina` after dispatch with **Start limits earlier, at Watch** on *
+- [ ] `/pos` `BLOCKED`, `Jerrycan detected`, with the lane camera *
+- [ ] `/pos` `APPROVED`, `20 L`, for `P 4001 SN`
 - [ ] `/public` bulletin with active directives at 375 px (mobile frame) *
 - [ ] `/simulation` comparison table + techno-economic panel
 - [ ] Exported CSV opened in a spreadsheet (header row `record_type,ref,sim_hour,role,action,outcome,detail,recorded_at`)
 
-Check before export: the `Simulated Telemetry Sandbox` pill is visible in every application screenshot, no browser extensions or bookmarks bar, no raw plates outside the POS operator view.
+Check before export: the `Simulated Telemetry Sandbox` strip is visible in every application screenshot, no browser extensions or bookmarks bar, no raw plates outside the POS operator view.
 
 ## 5. Figures that may be narrated as findings
 

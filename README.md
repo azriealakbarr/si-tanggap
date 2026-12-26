@@ -38,8 +38,8 @@ Open `/pemda` and `/pertamina` in two tabs, approve the CRISIS circular in the f
                          │                                                                │
                          └───────────────┬────────────────────────────────────────────────┘
                                          ▼
-                 Client store (src/lib/store.tsx): per-tab role (X-Demo-Role),
-                 Loading / Error / Empty states, 403 notice with one-click role switch
+                 Client store (src/lib/store.tsx): role of the open desk (X-Demo-Role),
+                 Loading / Error / Empty states, command failure notice
                                          │
      ┌──────────────┬──────────────┬─────┴────────┬──────────────┬──────────────┐
      ▼              ▼              ▼              ▼              ▼
@@ -50,7 +50,7 @@ Open `/pemda` and `/pertamina` in two tabs, approve the CRISIS circular in the f
 
 - **One command path, two transports.** Every mutation (`policy.approve`, `diversion.approve`, `quota.update`, `pos.evaluate`, `report.submit`, `scene.load`, `sim.step`, `demo.reset`) is implemented once in `src/lib/ledger.ts`. The API routes and the offline store both call it, and `src/lib/__tests__/dual-mode.test.ts` asserts that both modes produce byte-identical engine state, audit trail, and CSV for the Golden Demo flow.
 - **Live sync.** In api mode each tab subscribes to `EventSource("/api/v1/events")`. Events carry the store `revision`; a tab refetches `GET /api/v1/state?encoding=tagged` (lossless engine snapshot with `Infinity` and `Set` preserved) whenever the revision differs, and again after every reconnect.
-- **Role guard.** `src/lib/access.ts` is the single role table used by the server (`403 FORBIDDEN_ROLE`, denied attempts audited) and the offline store. Each tab pins its own role and sends it as `X-Demo-Role`, so Tab A can stay `PEMDA` while Tab B is `PERTAMINA`.
+- **Role guard.** `src/lib/access.ts` is the single role table used by the server (`403 FORBIDDEN_ROLE`, denied attempts audited) and the offline store. The UI has no role picker: each desk sends its own role as `X-Demo-Role`.
 - **Privacy.** Plates are normalized, pseudonymized with salted SHA-256 (`plt_<12 hex>`, pure TypeScript implementation in `src/lib/engine/sha256.ts`, verified against `node:crypto`), and stored only masked (`P 6*** RW`). The public portal shows categorical availability and queue estimates, never tank volumes.
 
 Details: [docs/03-ARCHITECTURE.md](./docs/03-ARCHITECTURE.md) and [docs/09-API-CONTRACT.md](./docs/09-API-CONTRACT.md).
@@ -97,7 +97,7 @@ CI (`.github/workflows/ci.yml`) runs the same six steps on every push and pull r
 ## Documentation
 
 - [AGENTS.md](./AGENTS.md): AI coding index and lazy-load guide
-- [DESIGN.md](./DESIGN.md): Civic Dispatch & Energy Telemetry visual system
+- [DESIGN.md](./DESIGN.md): One Letter, Four Copies visual system
 - [PROMPT-KIRO.md](./PROMPT-KIRO.md): 5-stage Kiro build playbook
 - [docs/00-BRIEF.md](./docs/00-BRIEF.md): empirical survey and GIC 2026 boundaries
 - [docs/01-PRD.md](./docs/01-PRD.md): route map and Golden Demo Scenario
@@ -119,12 +119,20 @@ CI (`.github/workflows/ci.yml`) runs the same six steps on every push and pull r
 | [Tailwind CSS](https://tailwindcss.com/) v4 | Design tokens and utilities | MIT |
 | [Zod](https://zod.dev/) | Input validation at every trust boundary | MIT |
 | [Lucide](https://lucide.dev/) (`lucide-react`) | Operational icons | ISC |
+| [three.js](https://threejs.org/) | 3D relief on the landing page | MIT |
+| [Blender](https://www.blender.org/), [gltfpack](https://meshoptimizer.org/gltf/) | Modelling, light baking and compression of the relief (build-time only) | GPL-3.0, MIT |
+| [GSAP](https://gsap.com/) + ScrollTrigger | Scroll timeline on the landing page | [GSAP Standard License](https://gsap.com/standard-license) (free, not open source) |
+| [Lenis](https://lenis.dev/) | Smooth scroll on the landing page | MIT |
+| [MapLibre GL JS](https://maplibre.org/) | Vector maps and 3D terrain | BSD-3-Clause |
+| [Radix UI](https://www.radix-ui.com/) | Accessible select | MIT |
+| [NumberFlow](https://number-flow.barvian.me/) | Animated readouts | MIT |
+| [Sonner](https://sonner.emilkowal.ski/) | Cross-desk toasts | MIT |
 | [Vitest](https://vitest.dev/) | Unit and contract tests | MIT |
 | [Knip](https://knip.dev/) | Dead-code gate | ISC |
 | [ESLint](https://eslint.org/) + `eslint-config-next` | Linting | MIT |
-| [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk), [IBM Plex Sans](https://fonts.google.com/specimen/IBM+Plex+Sans), [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | Typography via Google Fonts | SIL OFL 1.1 |
+| [Darker Grotesque](https://fonts.google.com/specimen/Darker+Grotesque), [Golos Text](https://fonts.google.com/specimen/Golos+Text), [Sometype Mono](https://fonts.google.com/specimen/Sometype+Mono) | Typography via Google Fonts | SIL OFL 1.1 |
 
-Design pattern references (no code copied): [21st.dev](https://21st.dev/) collapsible sidebar, [shadcn/ui](https://ui.shadcn.com/) accessible primitives, [React Bits](https://www.reactbits.dev/) restrained motion. Map geography grounded in [OpenStreetMap](https://www.openstreetmap.org/copyright) (`amenity=fuel`, Kabupaten Jember, ODbL) and BPS Kabupaten Jember.
+Design pattern references (no code copied): [shadcn/ui](https://ui.shadcn.com/) accessible primitives, [React Bits](https://www.reactbits.dev/) restrained motion. Map geography grounded in [OpenStreetMap](https://www.openstreetmap.org/copyright) (`amenity=fuel`, Kabupaten Jember, ODbL) and BPS Kabupaten Jember. Map tiles: [OpenFreeMap](https://openfreemap.org/) and OpenMapTiles; elevation: Mapzen Terrain Tiles (SRTM); satellite imagery: Esri World Imagery.
 
 ### Standards, methods, and data sources
 

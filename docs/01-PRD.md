@@ -15,14 +15,14 @@
 1. **Start at Scene `crisis` (Day 3, Mount Gumitir & Ketapang bottleneck active):**
    - `TBBM Tanjungwangi` inflow drops to 50%, lead time doubles from `7h` to `12h`, regional ratio `R < 1.0`, status escalates to `CRISIS`, and `< 24h` SLA countdown starts.
 2. **Tab A (`/pemda`, role `PEMDA`):**
-   - Inspect inverse focal status banner (`CRISIS`, `R < 1.0`, SLA countdown) and 41-SPBU Jember corridor map.
-   - Click **`Approve CRISIS Circular`** (WFH ASN + remote schooling, essential worker priority lanes, bridging request to Pertamina). SLA closes in **< 3 hours** (vs 120h baseline).
+   - Inspect circular sheet (`CRISIS`, `R < 1.0`, SLA countdown) and 41-SPBU Jember corridor map.
+   - Click **`Sign and send 4 copies`** (WFH ASN + remote schooling, essential worker priority lanes, bridging request to Pertamina). SLA closes in **< 3 hours** (vs 120h baseline).
 3. **Tab B (`/pertamina`, role `PERTAMINA` — updates live via SSE!):**
-   - Bridging request appears immediately in the inbox. Click **`Approve & Dispatch Bridging Fleet`** (`TBBM Malang` 180 kL/day + `TBBM Surabaya Group` 300 kL/day). Toggle **`Enable Lock on WATCH (v2)`** and push MQTT quota update (`5L / 20L / 60L`).
+   - The request for extra fuel appears immediately. Click **`Approve and send tankers`** (`TBBM Malang` 180 kL/day + `TBBM Surabaya Group` 300 kL/day). Toggle **`Start limits earlier, at Watch`** and send the MQTT quota update (`5L / 20L / 60L`).
 4. **Tab C (`/pos`, role `POS_OPERATOR`):**
-   - Incoming ANPR frame `P 6104 RW` (Motorcycle + Jerrycan detected, YOLO `94%`, OCR `96%`) is automatically **`BLOCKED (jerrycan-detected)`**, pseudonymized as `plt_...`, queued via local Redis, and synced to Pemda violation log via MQTT.
+   - Incoming ANPR frame `P 6104 RW` (Motorcycle + Jerrycan, YOLO `94%`, OCR `96%`) waits at `READY`. Click **`Check this vehicle`**: it is **`BLOCKED (jerrycan-detected)`**, pseudonymized as `plt_...`, queued via local Redis, and synced to Pemda violation log via MQTT.
    - Switch to `P 4001 SN` (Car, clean, 0L used) -> **`APPROVED (20L cap)`**.
 5. **Tab D (`/public`, role `PUBLIC` — updates live via SSE!):**
    - Commuters immediately see single-source official status, nearby `Safe` SPBUs (`SPBU Mastrip`, `SPBU Gajah Mada`, `SPBU Ahmad Yani`), active directives, and submit a hoax report that receives verified clarification.
 6. **Evidence Wrap (`/simulation`):**
-   - Display 14-day deterministic comparison table + avoided black-market cost (IDR) + avoided idling CO2 (kg) + `Export Audit CSV`.
+   - Display 14-day deterministic comparison table + avoided black-market cost (IDR) + avoided idling CO2 (kg) + `Download the record (CSV)`.

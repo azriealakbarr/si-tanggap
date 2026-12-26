@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #F1F4F8;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #E5EBF3;
+  --bg-inverse: #0F172A;
+  --text-primary: #0F172A;
+  --text-muted: #475569;
+  --text-on-inverse: #F8FAFC;
+  --text-on-inverse-muted: #CBD5E1;
+  --border-subtle: #CBD5E1;
+  --border-strong: #64748B;
+  --accent-primary: #1D4ED8;
+  --accent-hover: #1E40AF;
+  --accent-on-primary: #FFFFFF;
+  --accent-soft: #DBEAFE;
+  --accent-on-soft: #1E3A8A;
+  --status-normal-bg: #DCFCE7;
+  --status-normal-fg: #047857;
+  --status-watch-bg: #FEF3C7;
+  --status-watch-fg: #B45309;
+  --status-crisis-bg: #FEE2E2;
+  --status-crisis-fg: #B91C1C;
+  --focus-ring: #1D4ED8;
+}
+
+.dark {
+  --bg-canvas: #0B1219;
+  --bg-surface: #131D28;
+  --bg-subtle: #1B2836;
+  --bg-inverse: #F1F5F9;
+  --text-primary: #F1F5F9;
+  --text-muted: #94A3B8;
+  --text-on-inverse: #0F172A;
+  --text-on-inverse-muted: #475569;
+  --border-subtle: #253447;
+  --border-strong: #64748B;
+  --accent-primary: #60A5FA;
+  --accent-hover: #93C5FD;
+  --accent-on-primary: #0B1219;
+  --accent-soft: #172554;
+  --accent-on-soft: #BFDBFE;
+  --status-normal-bg: #052E16;
+  --status-normal-fg: #6EE7B7;
+  --status-watch-bg: #451A03;
+  --status-watch-fg: #FCD34D;
+  --status-crisis-bg: #450A0A;
+  --status-crisis-fg: #FCA5A5;
+  --focus-ring: #60A5FA;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+button:not(:disabled),
+a[href] {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { CalendarClock, CheckCircle2, CircleDashed } from "lucide-react";
 import { useWorkspace } from "@/components/shell/workspace-context";
-import { nextBulletinAt, projectNormalAt, publicStations } from "@/lib/engine/public";
+import { COMMUTER_ORIGINS, nextBulletinAt, projectNormalAt, publicStations } from "@/lib/engine/public";
 import { formatSimClock } from "@/lib/ui/format";
 import { CitizenReports, type ClarificationItem } from "./citizen-reports";
 import { StationAvailability } from "./station-availability";
@@ -19,6 +19,13 @@ const STATUS_HEADLINE = {
 export function PublicPortal() {
   const { sim } = useWorkspace();
   const normalAt = useMemo(() => projectNormalAt(sim), [sim]);
+  const [originId, setOriginId] = useState(COMMUTER_ORIGINS[0]?.id ?? "alun-alun");
+  const origin = COMMUTER_ORIGINS.find((o) => o.id === originId) ?? {
+    id: "config",
+    name: sim.cfg.userLocation.name,
+    lat: sim.cfg.userLocation.lat,
+    lng: sim.cfg.userLocation.lng,
+  };
 
   const { quota } = sim.crisisMode;
   const crisisItems = sim.policy.CRISIS?.items ?? [];
@@ -45,7 +52,7 @@ export function PublicPortal() {
     },
   ];
 
-  const stations = publicStations(sim);
+  const stations = publicStations(sim, origin);
   const openCount = stations.filter((s) => s.klass !== "empty").length;
   const nextBulletin = nextBulletinAt(sim.t, BULLETIN_INTERVAL_HOURS);
 
@@ -132,11 +139,9 @@ export function PublicPortal() {
 
         <StationAvailability
           stations={stations}
-          origin={{
-            name: sim.cfg.userLocation.name,
-            lat: sim.cfg.userLocation.lat,
-            lng: sim.cfg.userLocation.lng,
-          }}
+          origin={origin}
+          origins={COMMUTER_ORIGINS}
+          onOriginChange={setOriginId}
         />
 
         <CitizenReports

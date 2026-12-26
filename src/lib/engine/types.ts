@@ -277,6 +277,8 @@ export interface SeriesPoint {
   inTransit: number;
   consumptionRatio: number;
   rejectedToday: number;
+  /** Cumulative unserved demand since t = 0 (kL). */
+  unservedKL: number;
 }
 
 export interface SimulationState {

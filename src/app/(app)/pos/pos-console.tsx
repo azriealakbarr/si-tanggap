@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { Lock, RefreshCw, ScanLine, Unplug, Plug } from "lucide-react";
+import { AnprCameraSimulator, prefersReducedMotion } from "@/components/pos/anpr-camera-simulator";
 import { useWorkspace } from "@/components/shell/workspace-context";
 import { RoleGuardNotice } from "@/components/workspace/role-guard-notice";
 import { canRun } from "@/lib/access";
@@ -18,8 +19,15 @@ import {
   type AnprFrameInput,
   type VehicleType,
 } from "@/lib/engine/types";
+import {
+  frameFingerprint,
+  initialSimulatorState,
+  laneVisualFor,
+  simulatorReducer,
+  type LaneCapture,
+  type LedgerStatus,
+} from "@/lib/pos/anpr-simulator";
 import { formatSimClock } from "@/lib/ui/format";
-import { CameraHud } from "./camera-hud";
 
 interface LaneEvent {
   id: number;
@@ -71,8 +79,21 @@ const INITIAL_CUSTOM: CustomFields = {
 
 const STATION_LABEL_RE = /^Day \d+, /;
 
+const LEDGER_LABEL: Record<LedgerStatus, string> = {
+  preview: "Edge preview, not committed",
+  pending: "Committing",
+  committed: "MQTT synced",
+  buffered: "Redis queued",
+  rejected: "Not committed (role guard)",
+};
+
+function queueCapture(frame: AnprFrameInput, label: string): LaneCapture {
+  const visual = laneVisualFor(frame);
+  return { source: { kind: "queue", label }, visual, frame, fingerprint: frameFingerprint(frame, visual) };
+}
+
 export function PosConsole() {
-  const { sim, role, commands, pending: inFlight, anprEvents } = useWorkspace();
+  const { sim, role, commands, pending: inFlight, anprEvents, scene } = useWorkspace();
   const { spbuName, pump } = sim.cfg.posStation;
   const station = sim.spbu.find((s) => s.name === spbuName);
   const stationName = station?.name ?? spbuName;
@@ -98,10 +119,18 @@ export function PosConsole() {
   const [custom, setCustom] = useState<CustomFields>(INITIAL_CUSTOM);
   const [customError, setCustomError] = useState<string | null>(null);
   const pending = inFlight === "pos.evaluate";
-
-  const active = events[0];
-  const clockT = active ? active.t : sim.t;
+  const sceneId = scene?.id ?? sim.scene;
+  const [lane, dispatchLane] = useReducer(simulatorReducer, sceneId, initialSimulatorState);
+  const scanCounter = useRef(0);
   const queuedEvents = events.filter((e) => !e.synced);
+
+  // A scene change re-arms the lane camera on that scene's default sample frame.
+  const lastScene = useRef(sceneId);
+  useEffect(() => {
+    if (lastScene.current === sceneId) return;
+    lastScene.current = sceneId;
+    dispatchLane({ type: "reset", sceneId });
+  }, [sceneId]);
 
   /**
    * Online: the frame goes to POST /api/v1/pos/evaluate (or the offline ledger) and the
@@ -124,10 +153,21 @@ export function PosConsole() {
     return true;
   }
 
+  /** Run a lane capture through the IR sweep, then commit it to the POS ledger. */
+  async function runCapture(capture: LaneCapture): Promise<boolean> {
+    scanCounter.current += 1;
+    const scanId = scanCounter.current;
+    const online = uplinkOnline;
+    dispatchLane({ type: "capture", scanId, capture, animate: !prefersReducedMotion() });
+    const ok = await evaluate(capture.frame);
+    dispatchLane({ type: "ledger", scanId, status: ok ? (online ? "committed" : "buffered") : "rejected" });
+    return ok;
+  }
+
   async function evaluatePreset(id: string): Promise<void> {
     const preset = ANPR_PRESETS.find((p) => p.id === id);
     if (!preset) return;
-    if (await evaluate(preset.frame)) setQueue((prev) => prev.filter((q) => q !== id));
+    if (await runCapture(queueCapture(preset.frame, preset.label))) setQueue((prev) => prev.filter((q) => q !== id));
   }
 
   async function toggleUplink(): Promise<void> {
@@ -146,8 +186,7 @@ export function PosConsole() {
     if (flushed === queuedEvents.length) setUplinkOnline(true);
   }
 
-  function submitCustom(event: React.FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
+  function parseCustom(): { ok: true; frame: AnprFrameInput } | { ok: false; message: string } {
     const candidate = {
       plateRaw: custom.plateRaw,
       vehicleType: custom.vehicleType,
@@ -162,116 +201,105 @@ export function PosConsole() {
     const parsed = AnprFrameInputSchema.safeParse(candidate);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      setCustomError(
-        issue ? `${issue.path.join(".") || "frame"}: ${issue.message}` : "Invalid frame",
-      );
-      return;
+      const message = issue ? `${issue.path.join(".") || "frame"}: ${issue.message}` : "Invalid frame";
+      setCustomError(message);
+      return { ok: false, message: `Custom Frame Tester: ${message}` };
     }
     setCustomError(null);
-    void evaluate(parsed.data);
+    return { ok: true, frame: parsed.data };
+  }
+
+  function submitCustom(event: React.FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const result = parseCustom();
+    if (result.ok) void runCapture(queueCapture(result.frame, "Custom Frame Tester"));
   }
 
   const queuedBlocked = queuedEvents.filter((e) => !e.verdict.allowed);
-  const verdict = active?.verdict;
+  const capture = lane.capture;
+  const verdict = toFrameVerdict(evaluateAnprFrame(capture.frame, { active: lock.active, quota: lock.quota }));
+  const scanning = lane.phase === "scanning";
   const rejectedToday =
     queuedBlocked.length + syncedBlocked.length + stationRejections.reduce((n, r) => n + r.countToday, 0);
 
   return (
     <div className="grid gap-4 lg:grid-cols-12">
-      {active && verdict ? (
-        <section
-          className="focal-card lg:col-span-12"
-          aria-labelledby="verdict-title"
-          aria-live="polite"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="focal-muted text-xs font-medium uppercase tracking-wide">
-                {stationName} · Pump {pump} ·{" "}
-                <span className="font-mono normal-case">{stationCode}</span> · Edge-AI ANPR Gatekeeper
-              </p>
-              <h2 id="verdict-title" className="font-display mt-2 text-4xl font-bold tracking-tight">
-                {verdict.allowed ? "APPROVED" : "BLOCKED"}
-              </h2>
-              <p className="mt-1 text-sm">
-                <span
-                  className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                  style={{
-                    backgroundColor: verdict.allowed
-                      ? "var(--status-normal-bg)"
-                      : "var(--status-crisis-bg)",
-                    color: verdict.allowed ? "var(--status-normal-fg)" : "var(--status-crisis-fg)",
-                  }}
-                >
-                  {verdict.reason}
-                </span>
-                <span className="focal-muted ml-2">{BLOCK_REASON_LABEL[verdict.reason]}</span>
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="focal-muted text-xs">Max allowed</p>
-              <p className="font-display text-4xl font-bold tabular-nums">
-                {verdict.maxLiters === null ? "No cap" : `${verdict.maxLiters} L`}
-              </p>
-              <p className="focal-muted text-xs tabular-nums">
-                Dispense {verdict.dispenseLiters} L of {active.frame.requestedLiters} L requested
-              </p>
-            </div>
+      <section className="focal-card lg:col-span-12" aria-labelledby="verdict-title" aria-live="polite">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="focal-muted text-xs font-medium uppercase tracking-wide">
+              {stationName} · Pump {pump} · <span className="font-mono normal-case">{stationCode}</span> · Edge-AI ANPR
+              Gatekeeper
+            </p>
+            <h2 id="verdict-title" className="font-display mt-2 text-4xl font-bold tracking-tight">
+              {scanning ? "SCANNING" : verdict.allowed ? "APPROVED" : "BLOCKED"}
+            </h2>
+            <p className="mt-1 text-sm">
+              {scanning ? (
+                <span className="focal-muted">IR sweep on {capture.source.label}</span>
+              ) : (
+                <>
+                  <span
+                    className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    style={{
+                      backgroundColor: verdict.allowed ? "var(--status-normal-bg)" : "var(--status-crisis-bg)",
+                      color: verdict.allowed ? "var(--status-normal-fg)" : "var(--status-crisis-fg)",
+                    }}
+                  >
+                    {verdict.reason}
+                  </span>
+                  <span className="focal-muted ml-2">{BLOCK_REASON_LABEL[verdict.reason]}</span>
+                </>
+              )}
+            </p>
           </div>
-          <dl className="mt-5 grid gap-4 border-t border-[var(--text-on-inverse-muted)]/30 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <dt className="focal-muted text-xs">Normalized plate</dt>
-              <dd className="font-mono text-sm">{verdict.normalizedPlate ?? "Unreadable"}</dd>
-            </div>
-            <div>
-              <dt className="focal-muted text-xs">UU PDP SHA-256 token</dt>
-              <dd className="font-mono text-sm break-all">{verdict.plateToken ?? "Not issued"}</dd>
-            </div>
-            <div>
-              <dt className="focal-muted text-xs">MQTT topic</dt>
-              <dd className="font-mono text-sm break-all">{verdict.mqttTopic}</dd>
-            </div>
-            <div>
-              <dt className="focal-muted text-xs">Frame time</dt>
-              <dd className="font-mono text-sm">{formatSimClock(active.t)}</dd>
-            </div>
-          </dl>
-        </section>
-      ) : (
-        <section className="focal-card lg:col-span-12" aria-labelledby="verdict-title">
-          <p className="focal-muted text-xs font-medium uppercase tracking-wide">
-            {stationName} · Pump {pump} ·{" "}
-            <span className="font-mono normal-case">{stationCode}</span> · Edge-AI ANPR Gatekeeper
-          </p>
-          <h2 id="verdict-title" className="font-display mt-2 text-4xl font-bold tracking-tight">
-            STANDBY
-          </h2>
-          <p className="focal-muted mt-1 text-sm">
-            No frame evaluated at Pump {pump} this session · Lock {lock.active ? "ACTIVE" : "INACTIVE"}
-            {lock.triggerTier ? ` (${lock.triggerTier})` : ""}
-          </p>
-        </section>
-      )}
+          <div className="text-right">
+            <p className="focal-muted text-xs">Max allowed</p>
+            <p className="font-display text-4xl font-bold tabular-nums">
+              {verdict.maxLiters === null ? "No cap" : `${verdict.maxLiters} L`}
+            </p>
+            <p className="focal-muted text-xs tabular-nums">
+              Dispense {verdict.dispenseLiters} L of {capture.frame.requestedLiters} L requested
+            </p>
+          </div>
+        </div>
+        <dl className="mt-5 grid gap-4 border-t border-[var(--text-on-inverse-muted)]/30 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <dt className="focal-muted text-xs">Normalized plate</dt>
+            <dd className="font-mono text-sm">{verdict.normalizedPlate ?? "Unreadable"}</dd>
+          </div>
+          <div>
+            <dt className="focal-muted text-xs">UU PDP SHA-256 token</dt>
+            <dd className="font-mono text-sm break-all">{verdict.plateToken ?? "Not issued"}</dd>
+          </div>
+          <div>
+            <dt className="focal-muted text-xs">MQTT topic</dt>
+            <dd className="font-mono text-sm break-all">{verdict.mqttTopic}</dd>
+          </div>
+          <div>
+            <dt className="focal-muted text-xs">Ledger · Lock</dt>
+            <dd className="text-sm">
+              {LEDGER_LABEL[lane.ledger]} · {lock.active ? "ACTIVE" : "INACTIVE"}
+              {lock.triggerTier ? ` (${lock.triggerTier})` : ""}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       <div className="lg:col-span-7">
-        {active && verdict ? (
-          <CameraHud
-            frame={active.frame}
-            verdict={verdict}
-            clock={formatSimClock(clockT)}
-            uplinkOnline={uplinkOnline}
-            pendingEvents={queuedEvents.length}
-          />
-        ) : (
-          <section className="ws-sheet ws-sheet-pad" aria-labelledby="hud-empty-title">
-            <h2 id="hud-empty-title" className="ws-sheet-title">
-              IR ANPR Camera Feed
-            </h2>
-            <p className="mt-3 rounded-[10px] bg-[var(--bg-subtle)] p-4 text-sm text-[var(--text-muted)]">
-              Camera idle. Evaluate the next lane frame to run YOLO payload detection and OCR.
-            </p>
-          </section>
-        )}
+        <AnprCameraSimulator
+          state={lane}
+          dispatch={dispatchLane}
+          verdict={verdict}
+          stationCode={stationCode}
+          pump={pump}
+          clock={formatSimClock(sim.t)}
+          uplinkOnline={uplinkOnline}
+          pendingEvents={queuedEvents.length}
+          disabled={pending}
+          onCapture={(next) => void runCapture(next)}
+          resolvePhotoFrame={parseCustom}
+        />
       </div>
 
       <section className="ws-sheet ws-sheet-pad lg:col-span-5" aria-labelledby="queue-title">

@@ -820,6 +820,7 @@ function record(sim: SimulationState): void {
     inTransit: sim.trucks.length,
     consumptionRatio: sim.region.consumptionRatio,
     rejectedToday: sim.totals.rejectedToday,
+    unservedKL: sim.totals.unservedKL,
   });
 }
 

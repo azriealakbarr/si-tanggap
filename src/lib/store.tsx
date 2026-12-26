@@ -62,7 +62,7 @@ type DataMode = "api" | "mock";
 const CONFIGURED_MODE: DataMode = process.env.NEXT_PUBLIC_DATA_MODE === "mock" ? "mock" : "api";
 
 const ROLE_STORAGE_KEY = "sitanggap.role";
-const MOCK_STORAGE_KEY = "sitanggap.mock-ledger.v1";
+const MOCK_STORAGE_KEY = "sitanggap.mock-ledger.v2";
 const AUDIT_CSV_PATH = "/api/v1/audit-logs.csv";
 const AUDIT_CSV_FILENAME = "sitanggap-audit-log.csv";
 const SSE_EVENT_TYPES = [

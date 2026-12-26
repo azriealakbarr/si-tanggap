@@ -1,13 +1,14 @@
+import { JEMBER_STATIONS } from "./stations";
 import type { SimConfig } from "./types";
 
 /**
  * Calibrated Jember Regency Simulation Configuration (SI-TANGGAP v2).
  * Grounded in public operational figures cited in the GIVA 2026 study:
- * - 41 SPBUs in Jember Regency, ~650 kL/day normal daily demand (ANTARA / Hiswana Migas 2026)
+ * - 41 fuel stations in Jember Regency (40 SPBUs + 1 SPBUN, see `stations.ts`), ~650 kL/day normal daily demand (ANTARA / Hiswana Migas 2026)
  * - 7h normal lead time from TBBM Tanjungwangi -> 12h disrupted via Gumitir/Ketapang (BPH Migas)
  * - 10h bridging lead time from TBBM Surabaya Group, 6h from TBBM Malang (480 kL/day reserve)
  * - +45% panic demand surge (952 kL/day realized vs 650 kL/day normal, Hiswana Migas Sep 2026)
- * All station-level telemetry and plate identifiers are simulated (Simulated Telemetry Sandbox).
+ * Station numbers and positions are real; all station-level telemetry and plate identifiers are simulated (Simulated Telemetry Sandbox).
  */
 export const DEFAULT_CONFIG: SimConfig = {
   seed: 20261,
@@ -209,7 +210,6 @@ export const DEFAULT_CONFIG: SimConfig = {
     capacityDays: 2.4,
     initialFillMin: 0.6,
     initialFillSpread: 0.25,
-    jitterDeg: 0.025,
   },
 
   userLocation: { name: "Alun-Alun Jember", lat: -8.1689, lng: 113.7022 },
@@ -220,58 +220,8 @@ export const DEFAULT_CONFIG: SimConfig = {
     1.0, 1.1, 1.4, 1.6, 1.5, 1.3, 1.1, 0.9, 0.6, 0.4,
   ],
 
-  // 41 SPBUs in Jember Regency (10 in core urban districts Kaliwates/Sumbersari/Patrang + 31 across surrounding districts)
-  districts: [
-    {
-      name: "Kaliwates",
-      lat: -8.1845,
-      lng: 113.668,
-      count: 4,
-      urban: true,
-      names: ["SPBU Gajah Mada", "SPBU Mangli", "SPBU Kaliwates", "SPBU Hayam Wuruk"],
-    },
-    {
-      name: "Sumbersari",
-      lat: -8.17,
-      lng: 113.723,
-      count: 3,
-      urban: true,
-      names: ["SPBU Mastrip", "SPBU Sumbersari", "SPBU Karimata"],
-    },
-    {
-      name: "Patrang",
-      lat: -8.145,
-      lng: 113.705,
-      count: 3,
-      urban: true,
-      names: ["SPBU Ahmad Yani", "SPBU Patrang", "SPBU Gebang"],
-    },
-    {
-      name: "Rambipuji",
-      lat: -8.205,
-      lng: 113.612,
-      count: 3,
-      names: ["SPBU Tawang Alun", "SPBU Rambipuji", "SPBU Pecoro"],
-    },
-    { name: "Ajung", lat: -8.245, lng: 113.653, count: 2, names: ["SPBU Ajung", "SPBU Wirowongso"] },
-    { name: "Jenggawah", lat: -8.27, lng: 113.65, count: 2 },
-    { name: "Ambulu", lat: -8.345, lng: 113.605, count: 2 },
-    { name: "Wuluhan", lat: -8.33, lng: 113.53, count: 2 },
-    { name: "Balung", lat: -8.26, lng: 113.54, count: 2 },
-    { name: "Puger", lat: -8.37, lng: 113.47, count: 2 },
-    { name: "Kencong", lat: -8.28, lng: 113.37, count: 2 },
-    { name: "Tanggul", lat: -8.16, lng: 113.45, count: 2 },
-    { name: "Bangsalsari", lat: -8.2, lng: 113.53, count: 2 },
-    { name: "Kalisat", lat: -8.13, lng: 113.81, count: 2 },
-    { name: "Arjasa", lat: -8.11, lng: 113.74, count: 1 },
-    { name: "Pakusari", lat: -8.16, lng: 113.76, count: 1 },
-    { name: "Mayang", lat: -8.19, lng: 113.8, count: 1 },
-    { name: "Silo", lat: -8.22, lng: 113.87, count: 1 },
-    { name: "Tempurejo", lat: -8.29, lng: 113.7, count: 1 },
-    { name: "Semboro", lat: -8.2, lng: 113.44, count: 1 },
-    { name: "Gumukmas", lat: -8.32, lng: 113.42, count: 1 },
-    { name: "Sukorambi", lat: -8.15, lng: 113.64, count: 1 },
-  ],
+  stations: JEMBER_STATIONS,
+  urbanDistricts: ["Kaliwates", "Sumbersari", "Patrang"],
 };
 
 export const IMPACT_CONSTANTS = {

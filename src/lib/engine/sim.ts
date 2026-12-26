@@ -54,30 +54,14 @@ function mulberry32(seed: number): () => number {
 
 function buildSpbu(cfg: SimConfig, rnd: () => number): SpbuState[] {
   const profile = cfg.spbuProfile;
-  const rawList: {
-    name: string;
-    district: string;
-    urban: boolean;
-    lat: number;
-    lng: number;
-    weight: number;
-  }[] = [];
-
-  for (const dist of cfg.districts) {
-    for (let i = 0; i < dist.count; i++) {
-      const weight =
-        (dist.urban ? profile.urbanWeight : profile.ruralWeight) *
-        (0.9 + rnd() * 0.2);
-      rawList.push({
-        name: dist.names?.[i] ?? `SPBU ${dist.name} ${i + 1}`,
-        district: dist.name,
-        urban: Boolean(dist.urban),
-        lat: dist.lat + (rnd() - 0.5) * profile.jitterDeg,
-        lng: dist.lng + (rnd() - 0.5) * profile.jitterDeg,
-        weight,
-      });
-    }
-  }
+  const rawList = cfg.stations.map((site) => {
+    const urban = cfg.urbanDistricts.includes(site.district);
+    const weight = (urban ? profile.urbanWeight : profile.ruralWeight) * (0.9 + rnd() * 0.2);
+    // Two unused draws keep the seeded sequence aligned with the published benchmark figures.
+    rnd();
+    rnd();
+    return { ...site, urban, weight };
+  });
 
   const totalWeight = sum(rawList, (item) => item.weight);
 
@@ -88,7 +72,7 @@ function buildSpbu(cfg: SimConfig, rnd: () => number): SpbuState[] {
       profile.initialFillMin + rnd() * profile.initialFillSpread;
     return {
       id: idx,
-      code: `54.681.${String(idx + 1).padStart(2, "0")}`,
+      code: item.code,
       name: item.name,
       district: item.district,
       urban: item.urban,

@@ -6,6 +6,8 @@ Built for **GIVA Innovation Challenge (GIC) 2026, Track 3 (Digital Transformatio
 
 > **Simulated Telemetry Sandbox:** Station-level fuel volumes, GPS tanker routes, and ANPR frames in this prototype are deterministic simulation outputs calibrated to public Jember Regency operational figures (41 SPBUs, 650 kL/day normal demand, 480 kL/day cross-terminal bridging reserve). This application is an academic research prototype, not an official service of PT Pertamina Patra Niaga or the Jember Regency Government.
 
+> Station numbers and map positions are real; display names are short local labels (see [stations.ts](./src/lib/engine/stations.ts)). The stock, queue, and violation values shown for them are simulated and do not describe the actual stations.
+
 ## Quick Start
 
 ```bash
@@ -67,7 +69,7 @@ Survey of `n = 128` Jember fuel users and public agency reports (full detail in 
 | Late or unable to attend work or school | 54.7% |
 | Delay of the Jul 2025 WFH / remote-schooling circular | 5 days (120 h) |
 | Public acceptance of SI-TANGGAP | 3.97 / 5.00 |
-| Regional baseline | 41 SPBUs, about 650 kL/day, TBBM Tanjungwangi lead time 7 h rising to 12 h+ during the Mount Gumitir closure |
+| Regional baseline | 41 stations (40 SPBUs + 1 SPBUN), about 650 kL/day, TBBM Tanjungwangi lead time 7 h rising to 12 h+ during the Mount Gumitir closure |
 
 Simulation outputs (No System vs v1 CRISIS lock vs v2 WATCH + CRISIS lock, avoided black-market cost, avoided idling CO2) are deterministic sandbox results, reproducible with `npm test` and visible in `/simulation`.
 
@@ -133,5 +135,6 @@ Design pattern references (no code copied): [21st.dev](https://21st.dev/) collap
 - IPCC (2006). *Guidelines for National Greenhouse Gas Inventories, Vol. 2 Energy* (gasoline emission factor used for idling CO2, 2.31 kg CO2/L).
 - Law of the Republic of Indonesia No. 27 of 2022 on Personal Data Protection (UU PDP).
 - Hiswana Migas, BPH Migas, BPS Kabupaten Jember, and ANTARA news reports (regional SPBU count, demand, and the Jul 2025 Mount Gumitir and Sep 2026 Ketapang disruptions).
+- Ministry of Energy and Mineral Resources (ESDM), Directorate General of Oil and Gas, *Data Lembaga Penyalur BBM (KBLI 47301) PT Pertamina Patra Niaga, Semester I 2026* (numbers of the 41 Jember stations). Station positions: public Google Maps listings; the 25 stations also mapped in OpenStreetMap agree within 100 m.
 - W3C WCAG 2.2 (AA contrast in Light and Dark modes, asserted in `src/app/__tests__/contrast.test.ts`).
 - United Nations Sustainable Development Goals 9 and 10.

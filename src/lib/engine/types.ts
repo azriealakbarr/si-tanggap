@@ -76,13 +76,14 @@ export interface TerminalConfig {
   costPct?: number;
 }
 
-export interface DistrictClusterConfig {
+export interface StationSite {
+  /** Pertamina station number, e.g. "54.681.04". */
+  code: string;
   name: string;
+  /** Kecamatan. */
+  district: string;
   lat: number;
   lng: number;
-  count: number;
-  urban?: boolean;
-  names?: string[];
 }
 
 export interface SimConfig {
@@ -155,12 +156,13 @@ export interface SimConfig {
     capacityDays: number;
     initialFillMin: number;
     initialFillSpread: number;
-    jitterDeg: number;
   };
   userLocation: { name: string; lat: number; lng: number };
   posStation: { spbuName: string; pump: number };
   diurnal: number[];
-  districts: DistrictClusterConfig[];
+  stations: readonly StationSite[];
+  /** Districts whose stations carry the higher urban demand weight. */
+  urbanDistricts: readonly string[];
 }
 
 export interface SpbuState {

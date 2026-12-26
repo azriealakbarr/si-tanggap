@@ -6,7 +6,7 @@ import type { DemoRole } from "@/lib/access";
 import { appendAudit, capLedger, resetLedger, seedLedger, type Ledger } from "@/lib/ledger";
 import { decodeState, encodeState } from "@/lib/state-codec";
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 export interface StoreState extends Ledger {
   schemaVersion: typeof SCHEMA_VERSION;

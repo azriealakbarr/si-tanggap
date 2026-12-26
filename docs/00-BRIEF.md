@@ -10,7 +10,7 @@
   3. Reproducible deterministic simulation metrics (No System vs v1 Crisis Lock vs v2 Watch+Crisis Pre-emptive Lock) and techno-economic / CO2 impact outputs.
 
 ## 2. Verified Empirical Baseline (Jember Regency, 2025-2026)
-- **Logistics Bottleneck:** Jember Regency relies on `TBBM Tanjungwangi` (Banyuwangi), absorbing ~40% of its volume (~650 kL/day across 41 SPBUs). The Jul 2025 Mount Gumitir closure and Sep 2026 Ketapang Port congestion stretched delivery times from 7h to 12h+ and pushed realized demand to 952 kL/day (+45%).
+- **Logistics Bottleneck:** Jember Regency relies on `TBBM Tanjungwangi` (Banyuwangi), absorbing ~40% of its volume (~650 kL/day across 41 stations: 40 SPBUs + 1 fishermen SPBUN in Puger). The Jul 2025 Mount Gumitir closure and Sep 2026 Ketapang Port congestion stretched delivery times from 7h to 12h+ and pushed realized demand to 952 kL/day (+45%).
 - **Quantitative Survey (`n = 128` Jember fuel users):**
   - Multiple linear regression: `R² = 0.667` (`Adj. R² = 0.656`, `F(4, 123) = 61.645`, `p < 0.001`).
   - Social influence (`X4`) is the dominant direct driver (`β = 0.705`, `t = 11.330`, `p < 0.001`); information asymmetry (`X1`) and perceived disruption (`X2`) significantly elevate anxiety (`X3`, `R² = 0.517`).

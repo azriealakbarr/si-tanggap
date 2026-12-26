@@ -533,13 +533,21 @@ describe("Persistence", () => {
 
 describe("Read-only hosting (Vercel)", () => {
   it("serves and mutates from memory when the state file cannot be written", () => {
-    const repo = createRepository({ mode: "file", path: "/proc/sitanggap-readonly/state.json" });
-    expect(repo.mode).toBe("memory");
-    const before = repo.read().revision;
-    repo.mutate((state) => {
-      state.sim.t += 0;
-    });
-    expect(repo.read().revision).toBe(before + 1);
-    expect(repo.reset("ADMIN").audit).toHaveLength(1);
+    // A regular file as parent directory is unwritable on every OS, unlike "/proc" on Windows.
+    const dir = mkdtempSync(join(tmpdir(), "sitanggap-readonly-"));
+    const blocker = join(dir, "not-a-directory");
+    writeFileSync(blocker, "");
+    try {
+      const repo = createRepository({ mode: "file", path: join(blocker, "state.json") });
+      expect(repo.mode).toBe("memory");
+      const before = repo.read().revision;
+      repo.mutate((state) => {
+        state.sim.t += 0;
+      });
+      expect(repo.read().revision).toBe(before + 1);
+      expect(repo.reset("ADMIN").audit).toHaveLength(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

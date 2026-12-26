@@ -114,7 +114,7 @@ export interface EdgeAiEconomics {
 /** 41-SPBU Edge-AI BOM CAPEX (IR ANPR camera + edge mini-PC + UPS + MQTT/Redis) and payback. */
 export function edgeAiEconomics(
   impact: ImpactMetrics,
-  stations: number = DEFAULT_CONFIG.districts.reduce((total, d) => total + d.count, 0),
+  stations: number = DEFAULT_CONFIG.stations.length,
 ): EdgeAiEconomics {
   const capexUSD = stations * IMPACT_CONSTANTS.edgeNodeCapexUSDPerSpbu;
   const capexIDR = capexUSD * IMPACT_CONSTANTS.usdToIdrRate;

@@ -3,6 +3,7 @@
 ## 1. Architectural Separation
 SI-TANGGAP v2 strictly separates pure deterministic computation from UI rendering and persistence:
 - **Deterministic Core (`src/lib/engine/`):**
+  - `stations.ts`: Registry of the 41 real Jember stations (number, name, district, position).
   - `config.ts`: Calibrated Jember Regency dataset (41 SPBUs, 650 kL/day, 3 terminals, 480 kL/day reserve, empirical impact constants).
   - `ews.ts`: Layer 1 formulas `Th = S / q`, `R = Th / T_ETA`, station stock classification, regional decision matrix (`NORMAL` / `WATCH` / `CRISIS`), SLA deadlines.
   - `pos.ts`: Layer 2 Edge-AI ANPR frame evaluator (`parsePlate`, UU PDP SHA-256 `pseudonymizePlate`, `checkTransaction`, `evaluateAnprFrame`, MQTT topic routing).

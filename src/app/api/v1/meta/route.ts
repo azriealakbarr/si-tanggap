@@ -15,7 +15,7 @@ export function GET(): Response {
     dataLabel: "Simulated Telemetry Sandbox",
     region: "Jember Regency, East Java",
     constants: {
-      spbuCount: cfg.districts.reduce((total, district) => total + district.count, 0),
+      spbuCount: cfg.stations.length,
       dailyDemandKL: cfg.spbuProfile.targetDailyDemandKL,
       bridgingReserveKLday: cfg.terminals.reduce((total, terminal) => total + (terminal.spareKLday ?? 0), 0),
       tickHours: cfg.tickHours,

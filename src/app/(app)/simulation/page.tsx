@@ -8,6 +8,7 @@ import {
 import { DEFAULT_CONFIG } from "@/lib/engine/config";
 import type { ImpactMetrics } from "@/lib/engine/types";
 import { BenchmarkLab, type BenchmarkCase } from "./benchmark-lab";
+import { LiveRunLedger } from "./live-run-ledger";
 
 export const metadata: Metadata = {
   title: "Simulation Lab | SI-TANGGAP",
@@ -38,15 +39,16 @@ export default function SimulationPage() {
   const { scenario } = DEFAULT_CONFIG;
 
   return (
-    <div className="mx-auto max-w-7xl">
-        <BenchmarkLab
-          seed={DEFAULT_CONFIG.seed}
-          cases={cases}
-          reserveShares={RESERVE_SHARES}
-          panicSurges={PANIC_SURGES}
-          hours={scenario.days * 24}
-          disruption={[scenario.disruptionStartHour, scenario.disruptionEndHour]}
-        />
+    <div className="mx-auto grid max-w-7xl gap-4">
+      <BenchmarkLab
+        seed={DEFAULT_CONFIG.seed}
+        cases={cases}
+        reserveShares={RESERVE_SHARES}
+        panicSurges={PANIC_SURGES}
+        hours={scenario.days * 24}
+        disruption={[scenario.disruptionStartHour, scenario.disruptionEndHour]}
+      />
+      <LiveRunLedger />
     </div>
   );
 }

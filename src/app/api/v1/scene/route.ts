@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { DEFAULT_CONFIG } from "@/lib/engine/config";
-import { createScene, SCENE_LIST } from "@/lib/engine/scenes";
+import { SCENE_LIST } from "@/lib/engine/scenes";
+import { applyLoadScene } from "@/lib/ledger";
 import { publish } from "@/lib/server/events";
 import { ok, readBody } from "@/lib/server/http";
 import { getRepository } from "@/lib/server/repository";
@@ -21,20 +21,14 @@ const BodySchema = z
   .strict();
 
 export async function POST(request: Request): Promise<Response> {
-  const auth = authorize(request, ["PEMDA", "PERTAMINA"], "scene.load");
+  const auth = authorize(request, "scene.load");
   if (!auth.ok) return auth.response;
   const body = await readBody(request, BodySchema);
   if (!body.ok) return body.response;
 
   const { sceneId, lockOnWatch } = body.data;
-  const repo = getRepository();
-  const summary = repo.mutate((state) => {
-    const cfg = { ...structuredClone(DEFAULT_CONFIG), lockOnWatch: lockOnWatch ?? DEFAULT_CONFIG.lockOnWatch };
-    const sim = createScene(sceneId, cfg);
-    if (!sim) throw new Error(`Scene ${sceneId} failed to load`);
-    state.sim = sim;
-    state.anprEvents = [];
-    repo.audit(state, auth.role, "scene.load", "applied", `Scene "${sceneId}" loaded (lockOnWatch=${cfg.lockOnWatch})`);
+  const summary = getRepository().mutate((state) => {
+    applyLoadScene(state, auth.role, sceneId, lockOnWatch);
     return eventSummary(state);
   });
 

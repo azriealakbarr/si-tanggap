@@ -1,34 +1,32 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Lock, RefreshCw, ScanLine, Unplug, Plug } from "lucide-react";
+import { useWorkspace } from "@/components/shell/workspace-context";
+import { RoleGuardNotice } from "@/components/workspace/role-guard-notice";
+import { canRun } from "@/lib/access";
 import {
   ANPR_PRESETS,
   BLOCK_REASON_LABEL,
   maskPlate,
+  toFrameVerdict,
   type FrameVerdict,
 } from "@/lib/engine/anpr-presets";
+import { evaluateAnprFrame } from "@/lib/engine/pos";
 import {
   AnprFrameInputSchema,
   type AnprFrameInput,
-  type QuotaConfig,
   type VehicleType,
 } from "@/lib/engine/types";
 import { formatSimClock } from "@/lib/ui/format";
-import { evaluateFrameAction } from "./actions";
 import { CameraHud } from "./camera-hud";
-
-export interface StationRejection {
-  plateMasked: string;
-  reason: keyof typeof BLOCK_REASON_LABEL;
-  countToday: number;
-}
 
 interface LaneEvent {
   id: number;
   t: number;
   frame: AnprFrameInput;
   verdict: FrameVerdict;
+  /** false while buffered in the local Redis queue (MQTT uplink cut). */
   synced: boolean;
 }
 
@@ -37,8 +35,6 @@ const VEHICLE_LABEL: Record<VehicleType, string> = {
   car: "Car",
   commercial: "Commercial",
 };
-
-const FRAME_INTERVAL_HOURS = 0.05; // 3 minutes between dispenser frames
 
 function payloadFlags(frame: AnprFrameInput): string {
   const flags = [
@@ -73,71 +69,81 @@ const INITIAL_CUSTOM: CustomFields = {
   requestedLiters: "5",
 };
 
-export function PosConsole({
-  stationName,
-  stationCode,
-  pump,
-  startT,
-  lock,
-  presetVerdicts,
-  stationRejections,
-}: {
-  stationName: string;
-  stationCode: string;
-  pump: number;
-  startT: number;
-  lock: { active: boolean; triggerTier: string | null; since: number | null; quota: QuotaConfig };
-  presetVerdicts: Record<string, FrameVerdict>;
-  stationRejections: StationRejection[];
-}) {
-  const first = ANPR_PRESETS[0];
-  const firstVerdict = first ? presetVerdicts[first.id] : undefined;
+const STATION_LABEL_RE = /^Day \d+, /;
 
-  const [queue, setQueue] = useState<string[]>(() => ANPR_PRESETS.slice(1).map((p) => p.id));
-  const [events, setEvents] = useState<LaneEvent[]>(() =>
-    first && firstVerdict
-      ? [{ id: 1, t: startT, frame: first.frame, verdict: firstVerdict, synced: true }]
-      : [],
-  );
+export function PosConsole() {
+  const { sim, role, commands, pending: inFlight, anprEvents } = useWorkspace();
+  const { spbuName, pump } = sim.cfg.posStation;
+  const station = sim.spbu.find((s) => s.name === spbuName);
+  const stationName = station?.name ?? spbuName;
+  const stationCode = station?.code ?? "unregistered";
+  const lock = {
+    active: sim.crisisMode.active,
+    triggerTier: sim.crisisMode.triggerTier,
+    since: sim.crisisMode.since,
+    quota: sim.crisisMode.quota,
+  };
+  const stationRejections = station
+    ? sim.speculators
+        .filter((spec) => spec.spbuId === station.id && spec.countToday > 0)
+        .sort((a, b) => b.countToday - a.countToday || a.plateMasked.localeCompare(b.plateMasked))
+    : [];
+  const syncedBlocked = anprEvents.filter((e) => !e.allowed && e.station === spbuName).reverse();
+  const allowed = canRun(role, "pos.evaluate");
+
+  const [queue, setQueue] = useState<string[]>(() => ANPR_PRESETS.map((p) => p.id));
+  const [events, setEvents] = useState<LaneEvent[]>([]);
   const [uplinkOnline, setUplinkOnline] = useState(true);
   const [lastFlush, setLastFlush] = useState<number | null>(null);
   const [custom, setCustom] = useState<CustomFields>(INITIAL_CUSTOM);
   const [customError, setCustomError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const pending = inFlight === "pos.evaluate";
 
   const active = events[0];
-  const clockT = active ? active.t : startT;
-  const pendingEvents = events.filter((e) => !e.synced).length;
+  const clockT = active ? active.t : sim.t;
+  const queuedEvents = events.filter((e) => !e.synced);
 
-  function record(frame: AnprFrameInput, verdict: FrameVerdict): void {
+  /**
+   * Online: the frame goes to POST /api/v1/pos/evaluate (or the offline ledger) and the
+   * verdict is broadcast to every tab. Uplink cut: the edge node evaluates locally and
+   * buffers the frame in its Redis queue until MQTT is restored.
+   */
+  async function evaluate(frame: AnprFrameInput): Promise<boolean> {
+    let verdict: FrameVerdict;
+    if (uplinkOnline) {
+      const result = await commands.evaluateFrame(frame);
+      if (!result.ok) return false;
+      verdict = result.data;
+    } else {
+      verdict = toFrameVerdict(evaluateAnprFrame(frame, { active: lock.active, quota: lock.quota }));
+    }
     setEvents((prev) => [
-      {
-        id: (prev[0]?.id ?? 0) + 1,
-        t: (prev[0]?.t ?? startT) + FRAME_INTERVAL_HOURS,
-        frame,
-        verdict,
-        synced: uplinkOnline,
-      },
+      { id: (prev[0]?.id ?? 0) + 1, t: sim.t, frame, verdict, synced: uplinkOnline },
       ...prev,
     ]);
+    return true;
   }
 
-  function evaluatePreset(id: string): void {
+  async function evaluatePreset(id: string): Promise<void> {
     const preset = ANPR_PRESETS.find((p) => p.id === id);
-    const verdict = presetVerdicts[id];
-    if (!preset || !verdict) return;
-    setQueue((prev) => prev.filter((q) => q !== id));
-    record(preset.frame, verdict);
+    if (!preset) return;
+    if (await evaluate(preset.frame)) setQueue((prev) => prev.filter((q) => q !== id));
   }
 
-  function toggleUplink(): void {
+  async function toggleUplink(): Promise<void> {
     if (uplinkOnline) {
       setUplinkOnline(false);
       return;
     }
-    setLastFlush(pendingEvents);
-    setEvents((prev) => prev.map((e) => ({ ...e, synced: true })));
-    setUplinkOnline(true);
+    let flushed = 0;
+    for (const event of [...queuedEvents].reverse()) {
+      const result = await commands.evaluateFrame(event.frame);
+      if (!result.ok) break;
+      flushed += 1;
+      setEvents((prev) => prev.map((e) => (e.id === event.id ? { ...e, synced: true } : e)));
+    }
+    setLastFlush(flushed);
+    if (flushed === queuedEvents.length) setUplinkOnline(true);
   }
 
   function submitCustom(event: React.FormEvent<HTMLFormElement>): void {
@@ -162,18 +168,13 @@ export function PosConsole({
       return;
     }
     setCustomError(null);
-    startTransition(async () => {
-      const result = await evaluateFrameAction(parsed.data);
-      if (result.ok) {
-        record(result.frame, result.verdict);
-      } else {
-        setCustomError(result.error);
-      }
-    });
+    void evaluate(parsed.data);
   }
 
-  const blockedEvents = events.filter((e) => !e.verdict.allowed);
+  const queuedBlocked = queuedEvents.filter((e) => !e.verdict.allowed);
   const verdict = active?.verdict;
+  const rejectedToday =
+    queuedBlocked.length + syncedBlocked.length + stationRejections.reduce((n, r) => n + r.countToday, 0);
 
   return (
     <div className="grid gap-4 lg:grid-cols-12">
@@ -236,7 +237,21 @@ export function PosConsole({
             </div>
           </dl>
         </section>
-      ) : null}
+      ) : (
+        <section className="focal-card lg:col-span-12" aria-labelledby="verdict-title">
+          <p className="focal-muted text-xs font-medium uppercase tracking-wide">
+            {stationName} · Pump {pump} ·{" "}
+            <span className="font-mono normal-case">{stationCode}</span> · Edge-AI ANPR Gatekeeper
+          </p>
+          <h2 id="verdict-title" className="font-display mt-2 text-4xl font-bold tracking-tight">
+            STANDBY
+          </h2>
+          <p className="focal-muted mt-1 text-sm">
+            No frame evaluated at Pump {pump} this session · Lock {lock.active ? "ACTIVE" : "INACTIVE"}
+            {lock.triggerTier ? ` (${lock.triggerTier})` : ""}
+          </p>
+        </section>
+      )}
 
       <div className="lg:col-span-7">
         {active && verdict ? (
@@ -245,12 +260,21 @@ export function PosConsole({
             verdict={verdict}
             clock={formatSimClock(clockT)}
             uplinkOnline={uplinkOnline}
-            pendingEvents={pendingEvents}
+            pendingEvents={queuedEvents.length}
           />
-        ) : null}
+        ) : (
+          <section className="ws-sheet ws-sheet-pad" aria-labelledby="hud-empty-title">
+            <h2 id="hud-empty-title" className="ws-sheet-title">
+              IR ANPR Camera Feed
+            </h2>
+            <p className="mt-3 rounded-[10px] bg-[var(--bg-subtle)] p-4 text-sm text-[var(--text-muted)]">
+              Camera idle. Evaluate the next lane frame to run YOLO payload detection and OCR.
+            </p>
+          </section>
+        )}
       </div>
 
-      <section className="ws-sheet lg:col-span-5" aria-labelledby="queue-title">
+      <section className="ws-sheet ws-sheet-pad lg:col-span-5" aria-labelledby="queue-title">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="queue-title" className="ws-sheet-title">
             Upcoming Lane Queue
@@ -268,14 +292,20 @@ export function PosConsole({
           </p>
         ) : null}
 
+        {allowed ? null : (
+          <div className="mt-3">
+            <RoleGuardNotice action="pos.evaluate" />
+          </div>
+        )}
+
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
             className="btn-primary inline-flex items-center gap-2"
-            disabled={queue.length === 0}
+            disabled={queue.length === 0 || pending}
             onClick={() => {
               const head = queue[0];
-              if (head) evaluatePreset(head);
+              if (head) void evaluatePreset(head);
             }}
           >
             <ScanLine className="h-4 w-4" aria-hidden="true" />
@@ -284,7 +314,8 @@ export function PosConsole({
           <button
             type="button"
             className="btn-secondary inline-flex items-center gap-2"
-            onClick={toggleUplink}
+            disabled={pending}
+            onClick={() => void toggleUplink()}
             aria-pressed={!uplinkOnline}
           >
             {uplinkOnline ? (
@@ -341,7 +372,8 @@ export function PosConsole({
                       <button
                         type="button"
                         className="btn-secondary min-h-11 whitespace-nowrap"
-                        onClick={() => evaluatePreset(id)}
+                        disabled={pending}
+                        onClick={() => void evaluatePreset(id)}
                         aria-label={`Evaluate ANPR frame ${preset.frame.plateRaw}, ${preset.label}`}
                       >
                         Evaluate
@@ -355,7 +387,7 @@ export function PosConsole({
         )}
       </section>
 
-      <section className="ws-sheet lg:col-span-5" aria-labelledby="custom-title">
+      <section className="ws-sheet ws-sheet-pad lg:col-span-5" aria-labelledby="custom-title">
         <h2 id="custom-title" className="ws-sheet-title">
           Custom Frame Tester
         </h2>
@@ -464,17 +496,16 @@ export function PosConsole({
         </form>
       </section>
 
-      <section className="ws-sheet lg:col-span-7" aria-labelledby="rejection-title">
+      <section className="ws-sheet ws-sheet-pad lg:col-span-7" aria-labelledby="rejection-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="rejection-title" className="ws-sheet-title">
             Today&apos;s Station Rejection Log
           </h2>
           <span className="text-xs text-[var(--text-muted)] tabular-nums">
-            {blockedEvents.length + stationRejections.reduce((n, r) => n + r.countToday, 0)} rejected
-            attempts today
+            {rejectedToday} rejected attempts today
           </span>
         </div>
-        {blockedEvents.length === 0 && stationRejections.length === 0 ? (
+        {rejectedToday === 0 ? (
           <p className="mt-4 rounded-[10px] bg-[var(--bg-subtle)] p-4 text-sm text-[var(--text-muted)]">
             No rejected transactions recorded at {stationName} today.
           </p>
@@ -490,10 +521,10 @@ export function PosConsole({
               </tr>
             </thead>
             <tbody>
-              {blockedEvents.map((e) => (
-                <tr key={`lane-${e.id}`}>
+              {queuedBlocked.map((e) => (
+                <tr key={`queued-${e.id}`}>
                   <td data-label="Time" className="whitespace-nowrap font-mono text-[13px]">
-                    {formatSimClock(e.t).replace(/^Day \d+, /, "")}
+                    {formatSimClock(e.t).replace(STATION_LABEL_RE, "")}
                   </td>
                   <td data-label="Plate" className="whitespace-nowrap font-mono text-[13px]">
                     {maskPlate(e.verdict.normalizedPlate)}
@@ -502,7 +533,22 @@ export function PosConsole({
                     {e.verdict.plateToken ?? "Not issued"}
                   </td>
                   <td data-label="Reason">{BLOCK_REASON_LABEL[e.verdict.reason]}</td>
-                  <td data-label="Sync">{e.synced ? "MQTT synced" : "Redis queued"}</td>
+                  <td data-label="Sync">Redis queued</td>
+                </tr>
+              ))}
+              {syncedBlocked.map((e) => (
+                <tr key={e.id}>
+                  <td data-label="Time" className="whitespace-nowrap font-mono text-[13px]">
+                    {formatSimClock(e.simHour).replace(STATION_LABEL_RE, "")}
+                  </td>
+                  <td data-label="Plate" className="whitespace-nowrap font-mono text-[13px]">
+                    {e.plateMasked ?? "Unreadable"}
+                  </td>
+                  <td data-label="UU PDP token" className="whitespace-nowrap font-mono text-[13px]">
+                    {e.plateToken ?? "Not issued"}
+                  </td>
+                  <td data-label="Reason">{BLOCK_REASON_LABEL[e.reason]}</td>
+                  <td data-label="Sync">MQTT synced</td>
                 </tr>
               ))}
               {stationRejections.map((r, idx) => (

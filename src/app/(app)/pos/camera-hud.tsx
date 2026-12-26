@@ -138,7 +138,7 @@ export function CameraHud({
   ].join(", ");
 
   return (
-    <section className="ws-sheet" aria-labelledby="hud-title">
+    <section className="ws-sheet ws-sheet-pad" aria-labelledby="hud-title">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="hud-title" className="ws-sheet-title inline-flex items-center gap-2">
           <Camera className="h-4 w-4" aria-hidden="true" />

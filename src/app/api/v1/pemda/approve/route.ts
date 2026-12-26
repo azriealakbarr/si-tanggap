@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { approvePolicy, pendingPolicyStatus } from "@/lib/engine/sim";
+import { pendingPolicyStatus } from "@/lib/engine/sim";
+import { applyApprovePolicy } from "@/lib/ledger";
 import { publish } from "@/lib/server/events";
 import { fail, ok, readBody } from "@/lib/server/http";
 import { getRepository } from "@/lib/server/repository";
@@ -14,29 +15,22 @@ const BodySchema = z
   .strict();
 
 export async function POST(request: Request): Promise<Response> {
-  const auth = authorize(request, ["PEMDA"], "policy.approve");
+  const auth = authorize(request, "policy.approve");
   if (!auth.ok) return auth.response;
   const body = await readBody(request, BodySchema);
   if (!body.ok) return body.response;
 
   const repo = getRepository();
-  const status = pendingPolicyStatus(repo.read().sim);
-  if (!status) return fail(409, "NO_PENDING_POLICY", "No WATCH or CRISIS circular is awaiting approval");
+  if (!pendingPolicyStatus(repo.read().sim)) {
+    return fail(409, "NO_PENDING_POLICY", "No WATCH or CRISIS circular is awaiting approval");
+  }
 
   const result = repo.mutate((state) => {
-    approvePolicy(state.sim, body.data.itemIds);
-    const policy = state.sim.policy[status];
-    repo.audit(
-      state,
-      auth.role,
-      "policy.approve",
-      "applied",
-      `${status} circular approved: ${policy?.items.join(", ") ?? ""}`,
-    );
+    const approved = applyApprovePolicy(state, auth.role, body.data.itemIds);
     return toJson({
       ...eventSummary(state),
-      approvedStatus: status,
-      policy,
+      approvedStatus: approved?.status ?? null,
+      policy: approved?.policy ?? null,
       sla: state.sim.sla,
       diversion: state.sim.diversion,
     });

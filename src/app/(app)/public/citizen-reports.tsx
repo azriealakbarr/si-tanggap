@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { FileCheck2, Send } from "lucide-react";
+import { useWorkspace } from "@/components/shell/workspace-context";
+import { RoleGuardNotice } from "@/components/workspace/role-guard-notice";
+import { canRun } from "@/lib/access";
 import { CitizenReportInputSchema, type CitizenReportInput } from "@/lib/engine/types";
-import { submitCitizenReport } from "./actions";
 
 export interface ClarificationItem {
   id: string;
@@ -11,11 +13,6 @@ export interface ClarificationItem {
   receivedAt: string;
   clarifiedAt: string;
   verdict: string;
-}
-
-interface SubmittedReport {
-  receiptId: string;
-  report: CitizenReportInput;
 }
 
 const MAX_TEXT = 200;
@@ -29,14 +26,17 @@ export function CitizenReports({
   clarifications: ClarificationItem[];
   clarifyHours: number;
 }) {
+  const { sim, role, commands, pending: inFlight } = useWorkspace();
   const [type, setType] = useState<CitizenReportInput["type"]>("hoax");
   const [text, setText] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [submitted, setSubmitted] = useState<SubmittedReport[]>([]);
+  /** Receipt ids filed from this tab; status is read live from the shared ledger. */
+  const [receipts, setReceipts] = useState<string[]>([]);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const pending = inFlight === "report.submit";
+  const submitted = receipts.flatMap((id) => sim.reports.filter((r) => r.id === id));
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>): void {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const parsed = CitizenReportInputSchema.safeParse({ type, text });
     if (!parsed.success) {
@@ -49,28 +49,27 @@ export function CitizenReports({
     }
     setErrors({});
     setServerError(null);
-    startTransition(async () => {
-      try {
-        const result = await submitCitizenReport(parsed.data);
-        if (result.ok) {
-          setSubmitted((prev) => [{ receiptId: result.receiptId, report: result.report }, ...prev]);
-          setText("");
-        } else {
-          setErrors(result.fieldErrors);
-        }
-      } catch {
-        setServerError("Report not delivered. Check your connection and resend.");
-      }
-    });
+    const result = await commands.submitReport(parsed.data);
+    if (result.ok) {
+      setReceipts((prev) => [result.data.id, ...prev]);
+      setText("");
+    } else if (result.status !== 403) {
+      setServerError(`Report not delivered (${result.code}). Check your connection and resend.`);
+    }
   }
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <section className="ws-sheet" aria-labelledby="report-title">
+      <section className="ws-sheet ws-sheet-pad" aria-labelledby="report-title">
         <h2 id="report-title" className="ws-sheet-title">
           Report Hoax or Hoarding
         </h2>
-        <form className="mt-3 grid gap-3" onSubmit={onSubmit} noValidate>
+        {canRun(role, "report.submit") ? null : (
+          <div className="mt-3">
+            <RoleGuardNotice action="report.submit" />
+          </div>
+        )}
+        <form className="mt-3 grid gap-3" onSubmit={(event) => void onSubmit(event)} noValidate>
           <fieldset>
             <legend className="text-xs font-medium text-[var(--text-muted)]">Report type</legend>
             <div className="seg mt-1">
@@ -131,15 +130,21 @@ export function CitizenReports({
         {submitted.length > 0 ? (
           <ul className="mt-4 divide-y divide-[var(--border-subtle)]" aria-live="polite">
             {submitted.map((s) => (
-              <li key={s.receiptId} className="py-2 text-sm">
+              <li key={s.id} className="py-2 text-sm">
                 <p className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs">{s.receiptId}</span>
-                  <span className="rounded-full bg-[var(--status-watch-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-watch-fg)]">
-                    Under verification
-                  </span>
+                  <span className="font-mono text-xs">{s.id}</span>
+                  {s.clarifiedAt === null ? (
+                    <span className="rounded-full bg-[var(--status-watch-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-watch-fg)]">
+                      Under verification
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-[var(--status-normal-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-normal-fg)]">
+                      Clarified
+                    </span>
+                  )}
                 </p>
                 <p className="mt-1 text-[var(--text-muted)]">
-                  {s.report.type === "hoax" ? "Hoax" : "Hoarding"}: {s.report.text}
+                  {s.type === "hoax" ? "Hoax" : "Hoarding"}: {s.text}
                 </p>
                 <p className="text-xs text-[var(--text-muted)]">
                   Clarification target: within {clarifyHours}h
@@ -150,7 +155,7 @@ export function CitizenReports({
         ) : null}
       </section>
 
-      <section className="ws-sheet" aria-labelledby="clarify-title">
+      <section className="ws-sheet ws-sheet-pad" aria-labelledby="clarify-title">
         <h2 id="clarify-title" className="ws-sheet-title inline-flex items-center gap-2">
           <FileCheck2 className="h-4 w-4" aria-hidden="true" />
           Official Hoax Clarifications

@@ -1,6 +1,6 @@
 import { slaCompliance } from "@/lib/engine/sim";
 import type { SlaRecord } from "@/lib/engine/types";
-import type { StoreState } from "./repository";
+import type { Ledger } from "./ledger";
 
 const CRLF = "\r\n";
 const HEADER = [
@@ -37,7 +37,8 @@ function slaOutcome(sla: SlaRecord & { closedAt?: number | null }, now: number):
   return now > sla.deadlineAt ? "breached" : "pending";
 }
 
-export function auditCsv(state: StoreState): string {
+/** Governance audit + SLA compliance ledger as RFC-4180 CSV (CRLF), identical in api and mock mode. */
+export function auditCsv(state: Pick<Ledger, "sim" | "audit">): string {
   const { sim } = state;
   const rows: Row[] = state.audit.map((entry) => ({
     record_type: "audit",

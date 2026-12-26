@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { WorkspacePlaceholder } from "@/components/shell/workspace-placeholder";
+import { PertaminaWorkspace } from "@/components/pertamina/pertamina-workspace";
 
 export const metadata: Metadata = { title: "Patra Niaga Dispatch Desk | SI-TANGGAP" };
 
 export default function Page() {
-  return <WorkspacePlaceholder />;
+  return <PertaminaWorkspace />;
 }

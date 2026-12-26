@@ -1,9 +1,16 @@
 import { z } from "zod";
+import {
+  canRun,
+  DEMO_ROLES,
+  forbiddenMessage,
+  permittedRoles,
+  type CommandAction,
+  type DemoRole,
+} from "@/lib/access";
 import { fail } from "./http";
 import { getRepository } from "./repository";
 
-export const DemoRoleSchema = z.enum(["PEMDA", "PERTAMINA", "POS_OPERATOR", "PUBLIC", "ADMIN"]);
-export type DemoRole = z.infer<typeof DemoRoleSchema>;
+export const DemoRoleSchema = z.enum(DEMO_ROLES);
 
 const ROLE_COOKIE = "sitanggap_role";
 export const ROLE_HEADER = "X-Demo-Role";
@@ -49,18 +56,10 @@ export function roleCookie(role: DemoRole, request: Request): string {
 type Authorization = { ok: true; role: DemoRole } | { ok: false; response: Response };
 
 /** Strict role guard. Denied attempts are written to the audit log and answered with 403. */
-export function authorize(
-  request: Request,
-  allowed: readonly DemoRole[],
-  action: string,
-): Authorization {
+export function authorize(request: Request, action: CommandAction): Authorization {
   const role = resolveRole(request);
-  if (role === "ADMIN" || allowed.includes(role)) return { ok: true, role };
+  if (canRun(role, action)) return { ok: true, role };
 
-  const permitted = [...new Set([...allowed, "ADMIN"])].join(", ");
-  getRepository().recordDenied(role, action, `Requires ${permitted}`);
-  return {
-    ok: false,
-    response: fail(403, "FORBIDDEN_ROLE", `Role ${role} may not perform ${action}. Requires ${permitted}.`),
-  };
+  getRepository().recordDenied(role, action, `Requires ${permittedRoles(action).join(", ")}`);
+  return { ok: false, response: fail(403, "FORBIDDEN_ROLE", forbiddenMessage(role, action)) };
 }

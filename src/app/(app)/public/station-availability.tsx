@@ -105,7 +105,7 @@ export function StationAvailability({
   }
 
   return (
-    <section className="ws-sheet" aria-labelledby="stations-title">
+    <section className="ws-sheet ws-sheet-pad" aria-labelledby="stations-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="stations-title" className="ws-sheet-title">
           Nearest Station Availability

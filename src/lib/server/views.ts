@@ -1,6 +1,7 @@
 import { recommendations } from "@/lib/engine/ews";
 import { metrics, pendingPolicyStatus, slaCompliance, stockOutlook } from "@/lib/engine/sim";
 import type { StoreState } from "./repository";
+import { encodeState } from "@/lib/state-codec";
 import { toJson } from "./serialize";
 
 /**
@@ -38,5 +39,21 @@ export function stateView(state: StoreState) {
       diversion: sim.diversion !== null && sim.diversion.approvedAt === null,
     },
     anprEvents: state.anprEvents,
+  });
+}
+
+/**
+ * Lossless envelope for `GET /api/v1/state?encoding=tagged`: the client store decodes it
+ * with `decodeState` and recomputes metrics locally with the same deterministic engine.
+ */
+export function taggedStateBody(state: StoreState): string {
+  return encodeState({
+    success: true,
+    data: {
+      revision: state.revision,
+      dataLabel: "Simulated Telemetry Sandbox",
+      snapshot: state.sim,
+      anprEvents: state.anprEvents,
+    },
   });
 }

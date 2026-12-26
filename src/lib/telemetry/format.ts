@@ -22,3 +22,15 @@ export function formatSlaClock(sla: SceneSnapshot["sla"]): string {
   const minutes = Math.round((sla.closedInHours ?? 0) * 60);
   return `Closed in ${Math.floor(minutes / 60)}h ${pad(minutes % 60)}m`;
 }
+
+/** Hours readout with a ceiling so Infinity (no sales) renders as a bound. */
+export function formatHours(hours: number): string {
+  if (!Number.isFinite(hours) || hours > 99) return "> 99 h";
+  return `${hours.toFixed(1)} h`;
+}
+
+const klFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+export function formatKL(kl: number): string {
+  return `${klFormat.format(Math.round(kl))} kL`;
+}

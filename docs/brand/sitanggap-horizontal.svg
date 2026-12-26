@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="320" height="64" role="img" aria-labelledby="title">
+  <title id="title">SI-TANGGAP horizontal lockup</title>
+  <path d="M32 4 L54 11 V29 C54 43.5 45 54 32 60 C19 54 10 43.5 10 29 V11 Z" fill="#1D4ED8"/>
+  <path d="M32 15 C32 15 21 28 21 37 A11 11 0 0 0 43 37 C43 28 32 15 32 15 Z" fill="#FFFFFF"/>
+  <path d="M24.5 40.5 L29.5 35.5 L33.5 38.5 L38 33" fill="none" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="38" cy="33" r="2.25" fill="#1D4ED8"/>
+  <g transform="translate(80 17) scale(1.25)" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="1.5">
+    <path d="M16 2 H7 A5 5 0 0 0 2 7 A5 5 0 0 0 7 12 H11 A5 5 0 0 1 16 17 A5 5 0 0 1 11 22 H2"/>
+    <path d="M25 2 V22"/>
+    <path d="M32 12 H40" stroke="#1D4ED8"/>
+    <path d="M45 2 H61 M53 2 V22"/>
+    <path d="M65 22 L73 2 L81 22 M68.2 14 H77.8"/>
+    <path d="M88 22 V2 L100 22 V2"/>
+    <path d="M121 6 A4 4 0 0 0 117 2 H111 A4 4 0 0 0 107 6 V18 A4 4 0 0 0 111 22 H117 A4 4 0 0 0 121 18 V12 H114"/>
+    <path d="M142 6 A4 4 0 0 0 138 2 H132 A4 4 0 0 0 128 6 V18 A4 4 0 0 0 132 22 H138 A4 4 0 0 0 142 18 V12 H135"/>
+    <path d="M147 22 L155 2 L163 22 M150.2 14 H159.8"/>
+    <path d="M170 22 V2 H178 A5 5 0 0 1 183 7 V8 A5 5 0 0 1 178 13 H170"/>
+  </g>
+</svg>

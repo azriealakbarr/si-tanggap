@@ -44,7 +44,7 @@ Active palette uses **2 core cool-slate neutrals + 1 Civic Dispatch Navy/Cobalt 
 
 ## 3. Typography & Radius Hierarchy
 
-All fonts load via `next/font/google` (zero render-blocking stylesheets):
+All fonts are self-hosted via `next/font/local` from `@fontsource-variable` packages (OFL-1.1; zero render-blocking stylesheets, no build-time network fetch):
 1. **`Space Grotesk` (`--font-display`):** Hero headline, section titles, and focal status headers. Geometric civic-engineering authority.
 2. **`IBM Plex Sans` (`--font-sans`):** Primary UI body, labels, tables, and KPI figures with `font-variant-numeric: tabular-nums`.
 3. **`JetBrains Mono` (`--font-mono`):** Restricted to `12px-13px` machine telemetry: station codes (`54.681.04`), normalized plates (`P 6104 RW`), UU PDP tokens (`plt_9a4c...`), ratio `R`, SLA clock (`22:15:00`), and MQTT topics. Never used for large headings.

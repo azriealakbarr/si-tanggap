@@ -126,9 +126,9 @@ describe("buildBenchmarkDays", () => {
 
   it("uses operational legend labels", () => {
     expect(BENCHMARK_SERIES_LABEL).toEqual({
-      baseline: "Baseline: No System",
-      v1: "SI-TANGGAP v1: Crisis Lock",
-      v2: "SI-TANGGAP v2: Watch + Crisis Lock",
+      baseline: "Without SI-TANGGAP",
+      v1: "Limits at Crisis",
+      v2: "Limits from Watch",
     });
   });
 });

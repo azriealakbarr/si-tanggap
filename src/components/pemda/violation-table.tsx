@@ -6,9 +6,9 @@ import { formatSimClock } from "@/lib/telemetry/format";
 const MAX_ROWS = 10;
 
 const REASON_LABEL: Record<SpeculatorRecord["reason"], string> = {
-  "jerrycan-detected": "Jerrycan detected (YOLO)",
-  "modified-tank-detected": "Modified tank (YOLO)",
-  "daily-quota-exhausted": "Daily quota exhausted",
+  "jerrycan-detected": "Jerrycan",
+  "modified-tank-detected": "Modified tank",
+  "daily-quota-exhausted": "Daily limit used up",
 };
 
 /** Edge-AI speculator log: masked plates with UU PDP pseudonym tokens. */
@@ -30,65 +30,60 @@ export function ViolationTable({
   const shown = rows.slice(0, MAX_ROWS);
 
   return (
-    <section aria-labelledby="violations-title" className="ws-sheet">
-      <div className="ws-sheet-header">
-        <h2 id="violations-title" className="ws-sheet-title">
-          Edge-AI Speculator Violations
-        </h2>
-        <p className="text-xs text-muted">
-          {rows.length + live.length} flagged plates · {Math.round(sim.totals.rejectedToday)} blocked attempts today
-        </p>
-      </div>
+    <>
+      <p className="mb-2 text-muted">
+        {rows.length + live.length} flagged plates, {Math.round(sim.totals.rejectedToday)} blocked tries today
+      </p>
       {shown.length === 0 && live.length === 0 ? (
-        <p className="ws-sheet-body text-sm text-muted">
+        <p>
           {sim.crisisMode.active
-            ? "No blocked attempts recorded since the daily reset."
-            : "No violations today. Edge-AI ANPR lock on standby."}
+            ? "No blocked try since the daily reset."
+            : "No blocked plate today. The pump lock is on standby."}
         </p>
       ) : (
         <table className="data-table">
           <thead>
             <tr>
-              <th scope="col">Masked plate</th>
-              <th scope="col">UU PDP token</th>
+              <th scope="col">Plate</th>
+              <th scope="col">Token</th>
               <th scope="col">Station</th>
-              <th scope="col">Detection</th>
+              <th scope="col">Reason</th>
               <th scope="col" className="num">
-                Attempts
+                Tries
               </th>
             </tr>
           </thead>
           <tbody>
             {live.map((event) => (
               <tr key={event.id}>
-                <td data-label="Masked plate" className="font-mono text-[13px]">
+                <td data-label="Plate" className="font-mono text-[13px]">
                   {event.plateMasked ?? "Unreadable"}
                 </td>
-                <td data-label="UU PDP token" className="font-mono text-[13px] text-muted">
+                <td data-label="Token" className="font-mono text-[13px] text-muted">
                   {event.plateToken ?? "Not issued"}
                 </td>
                 <td data-label="Station">
-                  {event.station} · Pump {event.pump}
+                  {event.station}, pump {event.pump}
                 </td>
-                <td data-label="Detection">
-                  {BLOCK_REASON_LABEL[event.reason]} · live {formatSimClock(event.simHour)}
+                <td data-label="Reason">
+                  {BLOCK_REASON_LABEL[event.reason]}, live {formatSimClock(event.simHour)}
                 </td>
-                <td data-label="Attempts" className="num tabular-nums">
+                <td data-label="Tries" className="num tabular-nums">
                   1
                 </td>
               </tr>
             ))}
             {shown.map(({ record, token, index }) => (
               <tr key={index}>
-                <td data-label="Masked plate" className="font-mono text-[13px]">
+                <td data-label="Plate" className="font-mono text-[13px]">
                   {record.plateMasked}
                 </td>
-                <td data-label="UU PDP token" className="font-mono text-[13px] text-muted">
+                <td data-label="Token" className="font-mono text-[13px] text-muted">
                   {token}
                 </td>
                 <td data-label="Station">{sim.spbu[record.spbuId]?.name ?? "Unknown SPBU"}</td>
-                <td data-label="Detection">{REASON_LABEL[record.reason]}</td>
-                <td data-label="Attempts" className="num tabular-nums">
+                <td data-label="Reason">{REASON_LABEL[record.reason]}</td>
+                <td data-label="Tries" className="num tabular-nums">
                   {record.countToday}
                 </td>
               </tr>
@@ -96,9 +91,9 @@ export function ViolationTable({
           </tbody>
         </table>
       )}
-      <p className="ws-sheet-footer">
-        Plates pseudonymized with salted SHA-256 under UU PDP Law No. 27/2022. Simulated Telemetry Sandbox.
+      <p className="mt-4 text-sm text-muted">
+        {rows.length > shown.length ? `Showing the top ${shown.length}. ` : ""}Salted SHA-256 tokens, UU PDP Law No. 27/2022.
       </p>
-    </section>
+    </>
   );
 }

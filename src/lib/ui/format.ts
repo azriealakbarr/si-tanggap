@@ -1,11 +1,8 @@
+import { formatSimClock as simClock } from "@/lib/telemetry/format";
+
 /** Simulation clock label, e.g. t = 44.25 -> "Day 2, 20:15 WIB". */
 export function formatSimClock(t: number): string {
-  const totalMinutes = Math.round(t * 60);
-  const day = Math.floor(totalMinutes / 1440) + 1;
-  const minuteOfDay = totalMinutes % 1440;
-  const hh = String(Math.floor(minuteOfDay / 60)).padStart(2, "0");
-  const mm = String(minuteOfDay % 60).padStart(2, "0");
-  return `Day ${day}, ${hh}:${mm} WIB`;
+  return `${simClock(t)} WIB`;
 }
 
 export function formatNumber(value: number, digits = 0): string {

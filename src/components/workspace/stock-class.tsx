@@ -41,7 +41,7 @@ export function StockClassBadge({ klass }: { klass: StockClass }) {
   const { label, badge, Icon } = STOCK_CLASS_META[klass];
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-pill px-2 py-0.5 text-xs font-semibold ${badge}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-xs px-2 py-0.5 text-xs font-semibold ${badge}`}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       {label}

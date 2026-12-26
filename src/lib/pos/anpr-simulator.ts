@@ -14,7 +14,7 @@ export const SCAN_DURATION_MS = 900;
 
 export type LaneVisual = "motorcycle" | "sedan" | "modified-tank" | "commercial" | "photo";
 
-export interface Box {
+interface Box {
   x: number;
   y: number;
   w: number;
@@ -29,35 +29,35 @@ interface LaneLayout {
   letter: Box;
 }
 
-/** Composition of each sample frame on the 640 x 360 IR sensor grid (integer pixels). */
-export const LANE_LAYOUT: Record<LaneVisual, LaneLayout> = {
+/** Where each object sits in the rendered frames of `public/lane`, in 640 x 360 frame pixels. */
+const LANE_LAYOUT: Record<LaneVisual, LaneLayout> = {
   motorcycle: {
-    vehicle: { x: 236, y: 84, w: 168, h: 236 },
-    plate: { x: 284, y: 250, w: 72, h: 22 },
-    jerrycan: { x: 404, y: 168, w: 58, h: 78 },
-    tank: { x: 0, y: 0, w: 0, h: 0 },
-    letter: { x: 196, y: 150, w: 44, h: 56 },
+    vehicle: { x: 246, y: 58, w: 184, h: 278 },
+    plate: { x: 250, y: 260, w: 51, h: 33 },
+    jerrycan: { x: 337, y: 198, w: 55, h: 78 },
+    tank: { x: 271, y: 203, w: 68, h: 52 },
+    letter: { x: 87, y: 136, w: 50, h: 55 },
   },
   sedan: {
-    vehicle: { x: 148, y: 118, w: 344, h: 202 },
-    plate: { x: 282, y: 254, w: 76, h: 24 },
-    jerrycan: { x: 500, y: 214, w: 58, h: 78 },
-    tank: { x: 0, y: 0, w: 0, h: 0 },
-    letter: { x: 404, y: 140, w: 44, h: 56 },
+    vehicle: { x: 212, y: 52, w: 298, h: 232 },
+    plate: { x: 280, y: 181, w: 61, h: 29 },
+    jerrycan: { x: 182, y: 227, w: 47, h: 67 },
+    tank: { x: 257, y: 122, w: 141, h: 78 },
+    letter: { x: 87, y: 136, w: 50, h: 55 },
   },
   "modified-tank": {
-    vehicle: { x: 136, y: 92, w: 368, h: 228 },
-    plate: { x: 282, y: 264, w: 76, h: 24 },
-    jerrycan: { x: 512, y: 214, w: 58, h: 78 },
-    tank: { x: 184, y: 150, w: 272, h: 72 },
-    letter: { x: 404, y: 108, w: 44, h: 56 },
+    vehicle: { x: 181, y: 49, w: 329, h: 235 },
+    plate: { x: 278, y: 217, w: 60, h: 30 },
+    jerrycan: { x: 182, y: 227, w: 47, h: 67 },
+    tank: { x: 257, y: 122, w: 141, h: 78 },
+    letter: { x: 87, y: 136, w: 50, h: 55 },
   },
   commercial: {
-    vehicle: { x: 128, y: 56, w: 384, h: 266 },
-    plate: { x: 282, y: 276, w: 76, h: 24 },
-    jerrycan: { x: 520, y: 220, w: 58, h: 78 },
-    tank: { x: 176, y: 120, w: 288, h: 80 },
-    letter: { x: 420, y: 80, w: 44, h: 56 },
+    vehicle: { x: 250, y: 26, w: 312, h: 228 },
+    plate: { x: 315, y: 197, w: 45, h: 26 },
+    jerrycan: { x: 186, y: 230, w: 47, h: 68 },
+    tank: { x: 440, y: 137, w: 83, h: 69 },
+    letter: { x: 87, y: 136, w: 50, h: 55 },
   },
   photo: {
     vehicle: { x: 112, y: 48, w: 416, h: 280 },
@@ -68,7 +68,7 @@ export const LANE_LAYOUT: Record<LaneVisual, LaneLayout> = {
   },
 };
 
-export interface LanePreset {
+interface LanePreset {
   id: string;
   label: string;
   /** Expected verdict while the Edge-AI quota lock is active. */
@@ -80,8 +80,8 @@ export interface LanePreset {
 export const LANE_PRESETS: readonly LanePreset[] = [
   {
     id: "lane-moto-jerrycan",
-    label: "Motorcycle + 20L Jerrycan",
-    expected: "BLOCKED",
+    label: "Motorcycle with 20 L jerrycan",
+    expected: "Blocked",
     visual: "motorcycle",
     frame: {
       plateRaw: "P 6104 RW",
@@ -97,8 +97,8 @@ export const LANE_PRESETS: readonly LanePreset[] = [
   },
   {
     id: "lane-modified-tank",
-    label: "Modified Tank",
-    expected: "BLOCKED",
+    label: "Car with modified tank",
+    expected: "Blocked",
     visual: "modified-tank",
     frame: {
       plateRaw: "P 7412 ZM",
@@ -114,8 +114,8 @@ export const LANE_PRESETS: readonly LanePreset[] = [
   },
   {
     id: "lane-sedan-clean",
-    label: "Standard Sedan, Clean",
-    expected: "APPROVED 20L",
+    label: "Car, clean",
+    expected: "Approved 20 L",
     visual: "sedan",
     frame: {
       plateRaw: "P 4001 SN",
@@ -131,8 +131,8 @@ export const LANE_PRESETS: readonly LanePreset[] = [
   },
   {
     id: "lane-exemption",
-    label: "Official Exemption Letter",
-    expected: "APPROVED",
+    label: "Motorcycle with exemption letter",
+    expected: "Approved",
     visual: "motorcycle",
     frame: {
       plateRaw: "P 1006 SA",
@@ -173,21 +173,17 @@ export interface Detection extends Box {
   confidence: number;
 }
 
-const VEHICLE_LABEL: Record<AnprFrameInput["vehicleType"], string> = {
-  motorcycle: "MOTORCYCLE",
-  car: "CAR",
-  commercial: "COMMERCIAL",
+export const VEHICLE_LABEL: Record<AnprFrameInput["vehicleType"], string> = {
+  motorcycle: "Motorcycle",
+  car: "Car",
+  commercial: "Commercial",
 };
 
 function pct(value: number): string {
   return `${Math.round(value * 100)}%`;
 }
 
-function snap(box: Box): Box {
-  return { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), h: Math.round(box.h) };
-}
-
-/** YOLO + OCR detections for a frame, snapped to integer sensor pixels. */
+/** YOLO + OCR detections for a frame, in integer frame pixels. */
 export function detectionBoxes(frame: AnprFrameInput, visual: LaneVisual): Detection[] {
   const layout = LANE_LAYOUT[visual];
   const plateText = frame.plateRaw.trim().toUpperCase();
@@ -196,37 +192,37 @@ export function detectionBoxes(frame: AnprFrameInput, visual: LaneVisual): Detec
       kind: "vehicle",
       label: `${VEHICLE_LABEL[frame.vehicleType]} ${pct(frame.yoloConfidence)}`,
       confidence: frame.yoloConfidence,
-      ...snap(layout.vehicle),
+      ...layout.vehicle,
     },
     {
       kind: "plate",
-      label: `OCR ${plateText} ${pct(frame.ocrConfidence)}`,
+      label: `${plateText} ${pct(frame.ocrConfidence)}`,
       confidence: frame.ocrConfidence,
-      ...snap(layout.plate),
+      ...layout.plate,
     },
   ];
   if (frame.jerrycanDetected) {
     detections.push({
       kind: "jerrycan",
-      label: `JERRYCAN ${pct(frame.yoloConfidence)}`,
+      label: `Jerrycan ${pct(frame.yoloConfidence)}`,
       confidence: frame.yoloConfidence,
-      ...snap(layout.jerrycan),
+      ...layout.jerrycan,
     });
   }
   if (frame.modifiedTankDetected) {
     detections.push({
       kind: "modified-tank",
-      label: `MOD TANK ${pct(frame.yoloConfidence)}`,
+      label: `Modified tank ${pct(frame.yoloConfidence)}`,
       confidence: frame.yoloConfidence,
-      ...snap(layout.tank.w > 0 ? layout.tank : LANE_LAYOUT.photo.tank),
+      ...layout.tank,
     });
   }
   if (frame.officialExemptionLetter) {
     detections.push({
       kind: "exemption-letter",
-      label: `EXEMPTION ${pct(frame.ocrConfidence)}`,
+      label: `Letter ${pct(frame.ocrConfidence)}`,
       confidence: frame.ocrConfidence,
-      ...snap(layout.letter),
+      ...layout.letter,
     });
   }
   return detections;

@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { DemoRole } from "@/lib/access";
 import type { SimulationState } from "@/lib/engine/types";
 import type { AnprEventRecord } from "@/lib/ledger";
 import type { useStore } from "@/lib/store";
@@ -14,8 +13,6 @@ interface WorkspaceContextValue {
   workspace: Workspace;
   /** Preset descriptor of the loaded scene; null after a custom sequence of steps from a reset. */
   scene: SceneSnapshot | null;
-  role: DemoRole;
-  setRole: (role: DemoRole) => void;
   /** Live sandbox engine state (server snapshot in `api` mode, local ledger in `mock` mode). */
   sim: SimulationState;
   revision: number;

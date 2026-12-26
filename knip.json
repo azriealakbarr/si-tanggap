@@ -2,8 +2,8 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "ignoreDependencies": [
     "eslint-config-next",
-    "@fontsource-variable/space-grotesk",
-    "@fontsource-variable/ibm-plex-sans",
-    "@fontsource-variable/jetbrains-mono"
+    "@fontsource-variable/darker-grotesque",
+    "@fontsource-variable/golos-text",
+    "@fontsource-variable/sometype-mono"
   ]
 }

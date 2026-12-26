@@ -39,31 +39,31 @@ const recovered = (sim: SimulationState): boolean =>
 const SCENES: readonly SceneDefinition[] = [
   {
     id: "normal",
-    label: "Normal monitoring",
+    label: "Normal day",
     summary: "Baseline 41-station telemetry prior to Mount Gumitir corridor shock",
     play: (sim) => advance(sim, 20, false),
   },
   {
     id: "watch",
-    label: "WATCH triggered",
+    label: "Watch, letter not signed",
     summary: "Stock-to-arrival ratio R < 1.5; WATCH recommendations awaiting Pemda approval",
     play: (sim) => runUntil(sim, reached("WATCH"), false) && advance(sim, 1, false),
   },
   {
     id: "crisis",
-    label: "CRISIS awaiting SLA",
+    label: "Crisis, letter not signed",
     summary: "R < 1.0 or >= 30% stations critical; Edge-AI POS lock active, SLA countdown running",
     play: (sim) => runUntil(sim, reached("CRISIS"), false) && advance(sim, 1.5, false),
   },
   {
     id: "anpr-block",
-    label: "Edge-AI ANPR block",
+    label: "Crisis, jerrycan at the pump",
     summary: "SPBU Tawang Alun Pump 3 rejects jerrycan attempt under active crisis lock",
     play: (sim) => runUntil(sim, reached("CRISIS"), false) && advance(sim, 1.5, false),
   },
   {
     id: "diversion",
-    label: "Bridging pending Pertamina",
+    label: "Signed, Pertamina to send tankers",
     summary: "Pemda approved CRISIS circular; cross-terminal bridging awaiting Pertamina dispatch",
     play: (sim) =>
       runUntil(sim, reached("CRISIS"), false) &&
@@ -73,7 +73,7 @@ const SCENES: readonly SceneDefinition[] = [
   },
   {
     id: "response",
-    label: "Active multi-agency response",
+    label: "Tankers on the way",
     summary: "Bridging tankers en route from Malang & Surabaya; hoax clarified on Public Portal",
     play: (sim) =>
       runUntil(sim, reached("CRISIS"), true) &&
@@ -86,7 +86,7 @@ const SCENES: readonly SceneDefinition[] = [
   },
   {
     id: "recovered",
-    label: "Recovered to NORMAL",
+    label: "Back to normal",
     summary: "24h stability hold satisfied; crisis lock automatically lifted",
     play: (sim) => runUntil(sim, recovered, true) && advance(sim, 2, true),
   },

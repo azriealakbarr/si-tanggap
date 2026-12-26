@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarClock, CheckCircle2, CircleDashed } from "lucide-react";
 import { useWorkspace } from "@/components/shell/workspace-context";
+import { RegionStatusBadge } from "@/components/status-badge";
 import { COMMUTER_ORIGINS, nextBulletinAt, projectNormalAt, publicStations } from "@/lib/engine/public";
 import { formatSimClock } from "@/lib/ui/format";
 import { CitizenReports, type ClarificationItem } from "./citizen-reports";
@@ -11,13 +11,14 @@ import { StationAvailability } from "./station-availability";
 const BULLETIN_INTERVAL_HOURS = 3;
 
 const STATUS_HEADLINE = {
-  NORMAL: "Fuel supply is normal across Jember Regency",
-  WATCH: "Supply under watch. Buy only what you need.",
-  CRISIS: "Fuel supply disruption. Daily plate quotas apply.",
+  NORMAL: ["Fuel supply is normal", "across Jember."],
+  WATCH: ["Supply is under watch.", "Buy only what you need."],
+  CRISIS: ["Fuel is short.", "Daily limits apply."],
 } as const;
 
 export function PublicPortal() {
   const { sim } = useWorkspace();
+  const { status } = sim.region;
   const normalAt = useMemo(() => projectNormalAt(sim), [sim]);
   const [originId, setOriginId] = useState(COMMUTER_ORIGINS[0]?.id ?? "alun-alun");
   const origin = COMMUTER_ORIGINS.find((o) => o.id === originId) ?? {
@@ -27,34 +28,34 @@ export function PublicPortal() {
     lng: sim.cfg.userLocation.lng,
   };
 
-  const { quota } = sim.crisisMode;
+  const { quota, active: limitsOn } = sim.crisisMode;
+  const limits = [
+    [quota.motorcycle, "motorcycle"],
+    [quota.car, "car"],
+    [quota.commercial, "commercial"],
+  ] as const;
+
   const crisisItems = sim.policy.CRISIS?.items ?? [];
   const directives = [
-    {
-      id: "wfh",
-      label: "ASN work from home & remote schooling",
-      active: sim.wfhActive,
-    },
-    {
-      id: "priority-lane",
-      label: "Essential worker priority fueling lanes",
-      active: crisisItems.includes("priority-lane"),
-    },
-    {
-      id: "service-hours",
-      label: "Queue operating window 05:00 to 22:00 WIB",
-      active: crisisItems.includes("service-hours"),
-    },
-    {
-      id: "pos-lock",
-      label: `Plate quota ${quota.motorcycle}L motorcycle / ${quota.car}L car / ${quota.commercial}L commercial, jerrycans refused`,
-      active: sim.crisisMode.active,
-    },
+    { text: "Work and school from home.", active: sim.wfhActive },
+    { text: "Priority lanes for essential workers.", active: crisisItems.includes("priority-lane") },
+    { text: "Fuel sold 05:00 to 22:00 only.", active: crisisItems.includes("service-hours") },
   ];
+  const directiveGroups = [
+    { title: "Also in force", items: directives.filter((d) => d.active) },
+    { title: status === "CRISIS" ? "Not in force yet" : "Not in force", items: directives.filter((d) => !d.active) },
+  ].filter((group) => group.items.length > 0);
 
   const stations = publicStations(sim, origin);
   const openCount = stations.filter((s) => s.klass !== "empty").length;
-  const nextBulletin = nextBulletinAt(sim.t, BULLETIN_INTERVAL_HOURS);
+  const normalText =
+    status === "NORMAL" ? "Normal now" : normalAt === null ? "Under assessment" : formatSimClock(normalAt);
+  const schedule = [
+    { label: "Stations open", value: `${openCount} of ${stations.length}` },
+    { label: "Back to normal", value: normalText },
+    { label: "Next update", value: formatSimClock(nextBulletinAt(sim.t, BULLETIN_INTERVAL_HOURS)) },
+    { label: "Updated", value: `Every ${BULLETIN_INTERVAL_HOURS} h` },
+  ];
 
   const clarifications: ClarificationItem[] = sim.reports
     .filter((r) => r.type === "hoax" && r.clarifiedAt !== null)
@@ -63,92 +64,62 @@ export function PublicPortal() {
       claim: r.text,
       receivedAt: formatSimClock(r.t),
       clarifiedAt: formatSimClock(r.clarifiedAt ?? r.t),
-      verdict: `${openCount} of ${stations.length} SPBUs in Jember are open and serving under the official plate quota. Check station availability on this portal before travelling.`,
+      verdict: `${openCount} of ${stations.length} stations in Jember are open under the official plate limit. Check the list on this page before you travel.`,
     }));
 
   return (
-    <>
-      <div className="mx-auto grid max-w-7xl gap-4">
-        <section className="focal-card" aria-labelledby="bulletin-title">
-          <p className="focal-muted text-xs font-medium uppercase tracking-wide">
-            Official Bulletin · Jember Regency Govt & Pertamina Patra Niaga
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <span
-              className="inline-flex items-center rounded-full px-3 py-1 text-sm font-bold"
-              style={{
-                backgroundColor: `var(--status-${sim.region.status.toLowerCase()}-bg)`,
-                color: `var(--status-${sim.region.status.toLowerCase()}-fg)`,
-              }}
-            >
-              {sim.region.status}
-            </span>
-            <h2 id="bulletin-title" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              {STATUS_HEADLINE[sim.region.status]}
-            </h2>
-          </div>
-
-          <dl className="mt-5 grid gap-4 sm:grid-cols-3">
-            <div>
-              <dt className="focal-muted text-xs">Projected return to NORMAL</dt>
-              <dd className="mt-0.5 font-mono text-sm">
-                {sim.region.status === "NORMAL"
-                  ? "Normal now"
-                  : normalAt !== null
-                    ? formatSimClock(normalAt)
-                    : "Under assessment"}
-              </dd>
-            </div>
-            <div>
-              <dt className="focal-muted text-xs">Stations open</dt>
-              <dd className="mt-0.5 font-mono text-sm tabular-nums">
-                {openCount} / {stations.length}
-              </dd>
-            </div>
-            <div>
-              <dt className="focal-muted inline-flex items-center gap-1 text-xs">
-                <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-                Fixed update schedule
-              </dt>
-              <dd className="mt-0.5 text-sm">
-                Every {BULLETIN_INTERVAL_HOURS}h · next{" "}
-                <span className="font-mono">{formatSimClock(nextBulletin)}</span>
-              </dd>
-            </div>
-          </dl>
-
-          <div className="mt-5 border-t border-[var(--text-on-inverse-muted)]/30 pt-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wide">Active directives</h3>
-            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-              {directives.map((d) => (
-                <li key={d.id} className="flex items-start gap-2 text-sm">
-                  {d.active ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <CircleDashed className="focal-muted mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  )}
-                  <span className={d.active ? undefined : "focal-muted"}>
-                    {d.label}
-                    <span className="sr-only">{d.active ? " (active)" : " (not active)"}</span>
-                  </span>
-                </li>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <section className="focal-card" aria-labelledby="bulletin-title">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
+          <div>
+            <RegionStatusBadge status={status} />
+            <h2 id="bulletin-title" className="sheet-headline mt-3.5">
+              {STATUS_HEADLINE[status].map((line) => (
+                <span key={line} className="block">
+                  {line}{" "}
+                </span>
               ))}
-            </ul>
+            </h2>
+            <p className="mt-4">Official bulletin, Jember Regency and Pertamina Patra Niaga</p>
           </div>
+          <div className="lg:w-[35rem] lg:shrink-0">
+            <h3 className="font-semibold">
+              {limitsOn ? "What one plate can buy per day" : "No daily limit now. In a crisis, one plate can buy"}
+            </h3>
+            <dl className="mt-3 grid grid-cols-3 divide-x divide-on-sheet/25">
+              {limits.map(([liters, vehicle]) => (
+                <div key={vehicle} className="flex flex-col pl-3 first:pl-0 sm:pl-6">
+                  <dt className="order-2 mt-2 max-sm:text-sm">{vehicle}</dt>
+                  <dd className={`figure whitespace-nowrap text-[2.5rem] sm:text-6xl ${limitsOn ? "" : "text-on-sheet-muted"}`}>{liters} L</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4 font-semibold">{limitsOn ? "Jerrycans are refused." : "Jerrycans are refused in a crisis."}</p>
+          </div>
+        </div>
+        <dl className="mt-7 grid gap-x-8 gap-y-2 border-t border-on-sheet/25 pt-5 md:grid-cols-2 xl:grid-cols-4">
+          {schedule.map(({ label, value }) => (
+            <div key={label} className="flex justify-between gap-3 md:justify-start md:gap-2">
+              <dt>{label}</dt>
+              <dd className="font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <StationAvailability stations={stations} origin={origin} origins={COMMUTER_ORIGINS} onOriginChange={setOriginId} />
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className="ws-sheet ws-sheet-pad grid content-start gap-5">
+          {directiveGroups.map((group) => (
+            <div key={group.title}>
+              <h2 className="text-lg font-semibold">{group.title}</h2>
+              <p className="mt-2 text-muted">{group.items.map((d) => d.text).join(" ")}</p>
+            </div>
+          ))}
         </section>
-
-        <StationAvailability
-          stations={stations}
-          origin={origin}
-          origins={COMMUTER_ORIGINS}
-          onOriginChange={setOriginId}
-        />
-
-        <CitizenReports
-          clarifications={clarifications}
-          clarifyHours={sim.cfg.scenario.hoaxClarifyHours}
-        />
+        <CitizenReports clarifications={clarifications} clarifyHours={sim.cfg.scenario.hoaxClarifyHours} />
       </div>
-    </>
+    </div>
   );
 }

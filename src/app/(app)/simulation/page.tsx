@@ -11,7 +11,7 @@ import { BenchmarkLab, type BenchmarkCase } from "./benchmark-lab";
 import { LiveRunLedger } from "./live-run-ledger";
 
 export const metadata: Metadata = {
-  title: "Simulation Lab | SI-TANGGAP",
+  title: "Two-week test | SI-TANGGAP",
 };
 
 const NO_IMPACT: ImpactMetrics = {
@@ -39,9 +39,8 @@ export default function SimulationPage() {
   const { scenario } = DEFAULT_CONFIG;
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-4">
+    <div className="grid gap-4">
       <BenchmarkLab
-        seed={DEFAULT_CONFIG.seed}
         cases={cases}
         reserveShares={RESERVE_SHARES}
         panicSurges={PANIC_SURGES}

@@ -21,7 +21,7 @@ interface TerminalBarData {
   maxDays: number;
 }
 
-export function enduranceClass(days: number, thresholds: SimulationState["cfg"]["terminalDays"]): StockClass {
+function enduranceClass(days: number, thresholds: SimulationState["cfg"]["terminalDays"]): StockClass {
   if (days < thresholds.crisis) return "critical";
   if (days < thresholds.low) return "watch";
   return "safe";

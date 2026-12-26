@@ -4,7 +4,7 @@ import type { StockClass } from "@/lib/engine/types";
  * Status marker glyphs: every class has its own shape AND inner icon, so status
  * never relies on color alone. Colors come from DESIGN.md tokens via CSS classes
  * (`.map-pin-*` in globals.css) so Light and Dark mode stay in sync.
- * Static trusted markup shared by Leaflet `divIcon`s and the React legend.
+ * Static trusted markup shared by map markers and the React legend.
  */
 const GLYPHS: Record<StockClass, string> = {
   // Circle + check mark

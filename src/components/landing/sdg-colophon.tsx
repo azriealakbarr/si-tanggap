@@ -17,22 +17,22 @@ const GOALS = [
 
 export function SdgColophon() {
   return (
-    <section id="impact" aria-labelledby="impact-title" className="mx-auto max-w-7xl px-5 sm:px-8">
-      <h2 id="impact-title" className="font-display text-3xl font-semibold tracking-tight">
-        SDG attribution
+    <section aria-labelledby="impact-title" className="landing-split">
+      <h2 id="impact-title" className="headline">
+        Two goals it answers to.
       </h2>
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
+      <dl className="divide-y divide-line border-t-[3px] border-ink">
         {GOALS.map((g) => (
-          <article key={g.goal} className="flex flex-col gap-3 rounded-md bg-surface p-6">
-            <div className="flex items-baseline gap-3">
-              <span className="font-display text-4xl font-semibold text-accent">{g.goal}</span>
-              <h3 className="font-display text-lg font-semibold">{g.name}</h3>
-            </div>
-            <p className="font-mono text-xs text-muted">{g.target}</p>
-            <p className="text-sm leading-relaxed">{g.contribution}</p>
-          </article>
+          <div key={g.goal} className="grid gap-2 py-6 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6">
+            <dt className="font-display text-4xl font-medium leading-none">{g.goal}</dt>
+            <dd>
+              <p className="font-semibold">{g.name}</p>
+              <p className="text-sm text-muted">{g.target}</p>
+              <p className="mt-2">{g.contribution}</p>
+            </dd>
+          </div>
         ))}
-      </div>
+      </dl>
     </section>
   );
 }

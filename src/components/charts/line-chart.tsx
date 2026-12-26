@@ -88,14 +88,14 @@ export function LineChart<T extends string | number>({
     <svg
       id={id}
       viewBox={`0 0 ${BOX.width} ${height}`}
-      className="h-auto w-full"
+      className="h-auto w-full overflow-visible"
       role="img"
       aria-label={description}
     >
       {bands.map((band) => (
         <g key={band.label}>
           <rect x={sx(band.x0)} y={BOX.top} width={sx(band.x1) - sx(band.x0)} height={plotH} fill="var(--bg-subtle)" />
-          <text x={sx(band.x0) + 6} y={BOX.top + 13} fontSize={11} fill="var(--text-muted)">
+          <text x={sx(band.x0) + 6} y={BOX.top + 13} className="chart-text" fill="var(--text-muted)">
             {band.label}
           </text>
         </g>
@@ -104,7 +104,7 @@ export function LineChart<T extends string | number>({
       {yTicks.map((tick) => (
         <g key={tick}>
           <line x1={BOX.left} x2={BOX.width - BOX.right} y1={sy(tick)} y2={sy(tick)} stroke="var(--border-subtle)" />
-          <text x={BOX.left - 8} y={sy(tick) + 4} fontSize={12} textAnchor="end" fill="var(--text-muted)">
+          <text x={BOX.left - 8} y={sy(tick) + 4} className="chart-text" textAnchor="end" fill="var(--text-muted)">
             {formatNumber(tick)}
           </text>
         </g>
@@ -114,7 +114,7 @@ export function LineChart<T extends string | number>({
           key={tick.x}
           x={sx(tick.x)}
           y={height - 8}
-          fontSize={12}
+          className="chart-text"
           textAnchor={tick.x <= 0 ? "start" : tick.x >= xMax ? "end" : "middle"}
           fill="var(--text-muted)"
         >
@@ -158,7 +158,7 @@ export function LineChart<T extends string | number>({
           <text
             x={BOX.width - BOX.right}
             y={sy(t.y) - 6}
-            fontSize={12}
+            className="chart-text"
             fontWeight={600}
             textAnchor="end"
             fill={t.color}

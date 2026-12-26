@@ -144,7 +144,7 @@ describe("Offline mock ledger parity with /api/v1/*", () => {
     const local = seedLedger();
     applyQuota(local, "PERTAMINA", { motorcycle: 5, car: 20, commercial: 60 }, true);
     expect(local.sim.cfg.lockOnWatch).toBe(true);
-    expect(local.sim.log.some((entry) => entry.text.includes("Lock on WATCH (v2) enabled"))).toBe(true);
+    expect(local.sim.log.some((entry) => entry.text.includes("Limits now start at Watch"))).toBe(true);
   });
 });
 

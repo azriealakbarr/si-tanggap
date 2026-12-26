@@ -1,13 +1,12 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
-import L from "leaflet";
+import type { Marker, Popup } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { STOCK_CLASS_META } from "@/components/workspace/stock-class";
 import type { PublicStationView } from "@/lib/engine/public";
 import type { RoadRoute } from "@/lib/routing/osrm";
 import type { BasemapId } from "./basemaps";
-import { escapeHtml, labelMarker, landmarkIcon, mountBasemap, statusIcon, type BasemapController } from "./leaflet-kit";
+import { boundsOf, escapeHtml, landmarkMarker, mountMap, setMarkerGlyph, stationMarker, type MapController } from "./map-kit";
 
 interface Props {
   stations: readonly PublicStationView[];
@@ -36,11 +35,9 @@ export default function PublicStationCanvas({
   queueLabel,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const basemapRef = useRef<BasemapController | null>(null);
-  const markersRef = useRef(new Map<number, { marker: L.Marker; klass: PublicStationView["klass"] }>());
-  const originRef = useRef<L.Marker | null>(null);
-  const routeRef = useRef<L.LayerGroup | null>(null);
+  const controllerRef = useRef<MapController | null>(null);
+  const markersRef = useRef(new Map<number, { marker: Marker; popup: Popup; klass: PublicStationView["klass"] }>());
+  const originRef = useRef<Marker | null>(null);
   const handlers = useRef({ onSelect, onOffline });
   handlers.current.onSelect = onSelect;
   handlers.current.onOffline = onOffline;
@@ -50,43 +47,36 @@ export default function PublicStationCanvas({
     const el = containerRef.current;
     if (!el) return;
     const markers = markersRef.current;
-    const map = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.25 });
-    map.attributionControl.setPrefix(false);
-    map.setView([-8.17, 113.7], 12);
-    mapRef.current = map;
-    basemapRef.current = mountBasemap(map, initialBasemap.current, (offline) => handlers.current.onOffline(offline));
-    routeRef.current = L.layerGroup().addTo(map);
+    const controller = mountMap(el, {
+      basemap: initialBasemap.current,
+      center: [113.7, -8.17],
+      zoom: 11,
+      onOffline: (offline) => handlers.current.onOffline(offline),
+    });
+    controllerRef.current = controller;
     return () => {
-      basemapRef.current?.destroy();
-      map.remove();
+      controller.destroy();
       markers.clear();
-      mapRef.current = null;
       originRef.current = null;
-      routeRef.current = null;
-      basemapRef.current = null;
+      controllerRef.current = null;
     };
   }, []);
 
   useEffect(() => {
-    basemapRef.current?.setBasemap(basemap);
+    controllerRef.current?.setBasemap(basemap);
   }, [basemap]);
 
   // Commuter origin marker.
   useEffect(() => {
-    const map = mapRef.current;
+    const map = controllerRef.current?.map;
     if (!map) return;
     originRef.current?.remove();
-    originRef.current = L.marker([origin.lat, origin.lng], {
-      icon: landmarkIcon("origin", origin.name),
-      interactive: false,
-      keyboard: false,
-      zIndexOffset: 800,
-    }).addTo(map);
+    originRef.current = landmarkMarker("origin", origin.name, [origin.lat, origin.lng]).addTo(map);
   }, [origin]);
 
   // Station markers for the active availability filters.
   useEffect(() => {
-    const map = mapRef.current;
+    const map = controllerRef.current?.map;
     if (!map) return;
     const markers = markersRef.current;
     const visible = new Set(stations.map((s) => s.id));
@@ -100,42 +90,35 @@ export default function PublicStationCanvas({
       const queue = queueLabel(s.queueMinutes);
       let entry = markers.get(s.id);
       if (!entry) {
-        const marker = L.marker([s.lat, s.lng], { icon: statusIcon(s.klass, false), keyboard: true })
-          .bindPopup(popupHtml(s, queue), { autoPanPadding: [24, 24] })
-          .on("click", () => handlers.current.onSelect(s.id))
-          .addTo(map);
-        entry = { marker, klass: s.klass };
+        entry = { ...stationMarker(s.klass, [s.lat, s.lng]), klass: s.klass };
+        entry.marker.addTo(map);
+        entry.marker.getElement().addEventListener("click", () => handlers.current.onSelect(s.id));
         markers.set(s.id, entry);
-      } else {
-        if (entry.klass !== s.klass) {
-          entry.marker.setIcon(statusIcon(s.klass, false));
-          entry.klass = s.klass;
-        }
-        entry.marker.setPopupContent(popupHtml(s, queue));
+      } else if (entry.klass !== s.klass) {
+        setMarkerGlyph(entry.marker, s.klass);
+        entry.klass = s.klass;
       }
-      labelMarker(entry.marker, `${s.name}, ${STOCK_CLASS_META[s.klass].label}, ${queue}. Show road route.`);
+      entry.popup.setHTML(popupHtml(s, queue));
       const el = entry.marker.getElement();
       const selected = s.id === selectedId;
-      el?.classList.toggle("map-pin-selected", selected);
-      el?.setAttribute("aria-pressed", String(selected));
-      entry.marker.setZIndexOffset(selected ? 1000 : 0);
+      el.classList.toggle("map-pin-selected", selected);
+      el.setAttribute("aria-label", `${s.name}, ${STOCK_CLASS_META[s.klass].label}, ${queue}. Show road route.`);
+      el.setAttribute("tabindex", "0");
+      el.setAttribute("aria-pressed", String(selected));
     }
   }, [stations, selectedId, queueLabel]);
 
   // Road-following commuter route from the origin to the selected station.
   useEffect(() => {
-    const map = mapRef.current;
-    const layer = routeRef.current;
-    if (!map || !layer) return;
-    layer.clearLayers();
+    const controller = controllerRef.current;
+    if (!controller) return;
     if (!route || route.coordinates.length < 2) {
-      map.setView([origin.lat, origin.lng], 13);
+      controller.setRoutes([]);
+      controller.map.easeTo({ center: [origin.lng, origin.lat], zoom: 12 });
       return;
     }
-    const latlngs = route.coordinates.map(([lat, lng]): L.LatLngTuple => [lat, lng]);
-    L.polyline(latlngs, { className: "route-casing", weight: 8, interactive: false }).addTo(layer);
-    const line = L.polyline(latlngs, { className: "route-line route-commuter", weight: 5, interactive: false }).addTo(layer);
-    map.fitBounds(line.getBounds(), { padding: [40, 40], maxZoom: 15 });
+    controller.setRoutes([{ kind: "commuter", coordinates: route.coordinates }]);
+    controller.map.fitBounds(boundsOf(route.coordinates), { padding: 48, maxZoom: 14.5 });
   }, [route, origin]);
 
   return (

@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,7 +14,6 @@ import {
 import { z } from "zod";
 import {
   canRun,
-  DEMO_ROLES,
   forbiddenMessage,
   permittedRoles,
   type CommandAction,
@@ -50,7 +50,7 @@ import { decodeState, encodeState } from "@/lib/state-codec";
  * Unified client store for the five Area Application workspaces.
  *
  * - `api` (default): reads `GET /api/v1/state?encoding=tagged`, sends commands to
- *   `/api/v1/*` with the per-tab `X-Demo-Role` header, and listens to
+ *   `/api/v1/*` with the open desk's `X-Demo-Role` header, and listens to
  *   `EventSource("/api/v1/events")` so every open tab refetches on each revision.
  * - `mock` (`NEXT_PUBLIC_DATA_MODE=mock`, or the offline fallback after an API
  *   error): runs the same ledger commands in the browser, persists to
@@ -61,7 +61,9 @@ type DataMode = "api" | "mock";
 
 const CONFIGURED_MODE: DataMode = process.env.NEXT_PUBLIC_DATA_MODE === "mock" ? "mock" : "api";
 
-const ROLE_STORAGE_KEY = "sitanggap.role";
+/** Demo controls belong to no desk, so they work whichever desk is open. */
+const SANDBOX_ROLE: DemoRole = "ADMIN";
+const SANDBOX_ACTIONS: ReadonlySet<StoreAction> = new Set<StoreAction>(["scene.load", "sim.step"]);
 const MOCK_STORAGE_KEY = "sitanggap.mock-ledger.v2";
 const AUDIT_CSV_PATH = "/api/v1/audit-logs.csv";
 const AUDIT_CSV_FILENAME = "sitanggap-audit-log.csv";
@@ -91,13 +93,9 @@ type CommandResult<T> =
 
 interface StoreNotice {
   id: number;
-  kind: "forbidden" | "error";
   /** Command that failed; null for refresh or export failures. */
   action: StoreAction | null;
-  role: DemoRole;
   message: string;
-  /** Roles that may run the action (forbidden notices only). */
-  permitted: DemoRole[];
 }
 
 interface SyncEvent {
@@ -126,14 +124,10 @@ interface StoreValue {
   error: string | null;
   link: LiveLink;
   snapshot: LiveSnapshot | null;
-  role: DemoRole;
-  setRole: (role: DemoRole) => void;
   pending: StoreAction | null;
   lastSync: SyncEvent | null;
   notice: StoreNotice | null;
   dismissNotice: () => void;
-  /** One-click role switch from a 403 notice; re-runs the denied command with the new role. */
-  switchRoleAndRetry: (role: DemoRole) => void;
   commands: StoreCommands;
   exportAuditCsv: () => Promise<void>;
   retry: () => void;
@@ -236,19 +230,6 @@ function toSnapshot(ledger: Pick<Ledger, "revision" | "sim" | "anprEvents">): Li
   return { revision: ledger.revision, sim: ledger.sim, anprEvents: ledger.anprEvents };
 }
 
-function isDemoRole(value: unknown): value is DemoRole {
-  return typeof value === "string" && (DEMO_ROLES as readonly string[]).includes(value);
-}
-
-function readStoredRole(): DemoRole | null {
-  try {
-    const stored = window.sessionStorage.getItem(ROLE_STORAGE_KEY);
-    return isDemoRole(stored) ? stored : null;
-  } catch {
-    return null;
-  }
-}
-
 function forbidden<T>(role: DemoRole, action: CommandAction): CommandResult<T> {
   return { ok: false, status: 403, code: "FORBIDDEN_ROLE", message: forbiddenMessage(role, action) };
 }
@@ -274,7 +255,7 @@ export function StoreProvider({
   defaultRole,
   children,
 }: {
-  /** Role used when this tab has no stored role yet (the route's natural operator). */
+  /** Role of the open desk, sent with every command. */
   defaultRole: DemoRole;
   children: ReactNode;
 }) {
@@ -283,7 +264,6 @@ export function StoreProvider({
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<LiveLink>(CONFIGURED_MODE === "api" ? "connecting" : "local");
   const [snapshot, setSnapshot] = useState<LiveSnapshot | null>(null);
-  const [role, setRoleState] = useState<DemoRole>(defaultRole);
   const [pending, setPending] = useState<StoreAction | null>(null);
   const [lastSync, setLastSync] = useState<SyncEvent | null>(null);
   const [notice, setNotice] = useState<StoreNotice | null>(null);
@@ -292,7 +272,6 @@ export function StoreProvider({
   const roleRef = useRef<DemoRole>(defaultRole);
   const revisionRef = useRef<number | null>(null);
   const mockLedger = useRef<Ledger | null>(null);
-  const retryRef = useRef<(() => Promise<unknown>) | null>(null);
   const noticeSeq = useRef(0);
   const refreshState = useRef<{ inflight: boolean; again: boolean }>({ inflight: false, again: false });
 
@@ -303,45 +282,10 @@ export function StoreProvider({
     setError(null);
   }, []);
 
-  /* ----- role ----- */
-
-  useEffect(() => {
-    const stored = readStoredRole();
-    if (stored && stored !== roleRef.current) {
-      roleRef.current = stored;
-      setRoleState(stored);
-    }
-    if (!stored) {
-      // Pin the opening role to this tab so navigation keeps the same operator.
-      try {
-        window.sessionStorage.setItem(ROLE_STORAGE_KEY, roleRef.current);
-      } catch {
-        // Best effort.
-      }
-    }
-  }, []);
-
-  const setRole = useCallback(
-    (next: DemoRole) => {
-      roleRef.current = next;
-      setRoleState(next);
-      setNotice((current) => (current?.kind === "forbidden" ? null : current));
-      try {
-        window.sessionStorage.setItem(ROLE_STORAGE_KEY, next);
-      } catch {
-        // Per-tab role persistence is best effort.
-      }
-      if (mode === "api") {
-        // Keeps the httpOnly session cookie aligned; every command still sends X-Demo-Role.
-        void fetch("/api/v1/session/role", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ role: next }),
-        }).catch(() => undefined);
-      }
-    },
-    [mode],
-  );
+  // Every command is signed by the desk that is open; nobody picks a role.
+  useLayoutEffect(() => {
+    roleRef.current = defaultRole;
+  }, [defaultRole]);
 
   /* ----- api mode: state fetch + SSE ----- */
 
@@ -371,11 +315,8 @@ export function StoreProvider({
       } else {
         setNotice({
           id: ++noticeSeq.current,
-          kind: "error",
           action: null,
-          role: roleRef.current,
           message: `Live state refresh failed: ${message}`,
-          permitted: [],
         });
       }
     } finally {
@@ -461,21 +402,15 @@ export function StoreProvider({
   /* ----- command plumbing ----- */
 
   const finish = useCallback(
-    <T,>(action: StoreAction, result: CommandResult<T>, rerun: () => Promise<unknown>): CommandResult<T> => {
+    <T,>(action: StoreAction, result: CommandResult<T>): CommandResult<T> => {
       if (result.ok) {
         setNotice(null);
-        retryRef.current = null;
         return result;
       }
-      const isForbidden = result.status === 403 && action !== "demo.reset";
-      retryRef.current = isForbidden ? rerun : null;
       setNotice({
         id: ++noticeSeq.current,
-        kind: isForbidden ? "forbidden" : "error",
         action,
-        role: roleRef.current,
         message: `${result.status > 0 ? `${result.status} ${result.code}: ` : ""}${result.message}`,
-        permitted: isForbidden ? permittedRoles(action) : [],
       });
       return result;
     },
@@ -483,12 +418,17 @@ export function StoreProvider({
   );
 
   const apiCall = useCallback(
-    async <T,>(path: string, body: unknown, pick: (data: unknown) => T): Promise<CommandResult<T>> => {
+    async <T,>(
+      path: string,
+      body: unknown,
+      pick: (data: unknown) => T,
+      actor: DemoRole = roleRef.current,
+    ): Promise<CommandResult<T>> => {
       let response: Response;
       try {
         response = await fetch(path, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Demo-Role": roleRef.current },
+          headers: { "Content-Type": "application/json", "X-Demo-Role": actor },
           body: JSON.stringify(body ?? {}),
         });
       } catch {
@@ -521,7 +461,7 @@ export function StoreProvider({
     <T,>(action: StoreAction, apply: (ledger: Ledger, role: DemoRole) => CommandResult<T>): CommandResult<T> => {
       const ledger = mockLedger.current;
       if (!ledger) return { ok: false, status: 503, code: "NOT_READY", message: "Offline sandbox is loading" };
-      const actor = roleRef.current;
+      const actor = SANDBOX_ACTIONS.has(action) ? SANDBOX_ROLE : roleRef.current;
       if (action !== "demo.reset" && !canRun(actor, action)) {
         appendAudit(ledger, actor, action, "denied", `Requires ${permittedRoles(action).join(", ")}`);
         persistMock(ledger);
@@ -552,16 +492,12 @@ export function StoreProvider({
       api: () => Promise<CommandResult<T>>,
       mock: (ledger: Ledger, role: DemoRole) => CommandResult<T>,
     ): Promise<CommandResult<T>> => {
-      const rerun = async (): Promise<CommandResult<T>> => {
-        setPending(action);
-        try {
-          const result = mode === "api" ? await api() : mockCall(action, mock);
-          return finish(action, result, rerun);
-        } finally {
-          setPending(null);
-        }
-      };
-      return rerun();
+      setPending(action);
+      try {
+        return finish(action, mode === "api" ? await api() : mockCall(action, mock));
+      } finally {
+        setPending(null);
+      }
     },
     [mode, mockCall, finish],
   );
@@ -572,7 +508,7 @@ export function StoreProvider({
       loadScene: (sceneId) =>
         execute(
           "scene.load",
-          () => apiCall("/api/v1/scene", { sceneId }, ignore),
+          () => apiCall("/api/v1/scene", { sceneId }, ignore, SANDBOX_ROLE),
           (ledger, role) => {
             applyLoadScene(ledger, role, sceneId, undefined);
             return { ok: true, data: null };
@@ -581,7 +517,7 @@ export function StoreProvider({
       step: (ticks) =>
         execute(
           "sim.step",
-          () => apiCall("/api/v1/step", { ticks }, ignore),
+          () => apiCall("/api/v1/step", { ticks }, ignore, SANDBOX_ROLE),
           (ledger, role) => {
             applyStep(ledger, role, ticks);
             return { ok: true, data: null };
@@ -653,23 +589,11 @@ export function StoreProvider({
     } catch (cause) {
       setNotice({
         id: ++noticeSeq.current,
-        kind: "error",
         action: null,
-        role: roleRef.current,
         message: `Audit CSV export failed (${cause instanceof Error ? cause.message : "network"})`,
-        permitted: [],
       });
     }
   }, [mode]);
-
-  const switchRoleAndRetry = useCallback(
-    (next: DemoRole) => {
-      const rerun = retryRef.current;
-      setRole(next);
-      if (rerun) void rerun();
-    },
-    [setRole],
-  );
 
   const value = useMemo<StoreValue>(
     () => ({
@@ -679,13 +603,10 @@ export function StoreProvider({
       error,
       link,
       snapshot,
-      role,
-      setRole,
       pending,
       lastSync,
       notice,
       dismissNotice: () => setNotice(null),
-      switchRoleAndRetry,
       commands,
       exportAuditCsv,
       retry: () => {
@@ -699,7 +620,7 @@ export function StoreProvider({
         setMode("mock");
       },
     }),
-    [mode, status, error, link, snapshot, role, setRole, pending, lastSync, notice, switchRoleAndRetry, commands, exportAuditCsv],
+    [mode, status, error, link, snapshot, pending, lastSync, notice, commands, exportAuditCsv],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -7,24 +7,26 @@ import "./globals.css";
  * Fonts are self-hosted from @fontsource-variable (OFL-1.1) instead of
  * next/font/google, so builds never depend on fonts.googleapis.com.
  */
-const spaceGrotesk = localFont({
-  src: "../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
-  weight: "300 700",
-  variable: "--font-space-grotesk",
+const darkerGrotesque = localFont({
+  src: "../../node_modules/@fontsource-variable/darker-grotesque/files/darker-grotesque-latin-wght-normal.woff2",
+  weight: "300 900",
+  variable: "--font-darker-grotesque",
+  display: "swap",
+  // Small x-height: scale up so text-* sizes match the body face.
+  declarations: [{ prop: "size-adjust", value: "118%" }],
+});
+
+const golosText = localFont({
+  src: "../../node_modules/@fontsource-variable/golos-text/files/golos-text-latin-wght-normal.woff2",
+  weight: "400 900",
+  variable: "--font-golos-text",
   display: "swap",
 });
 
-const ibmPlexSans = localFont({
-  src: "../../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2",
-  weight: "100 700",
-  variable: "--font-ibm-plex-sans",
-  display: "swap",
-});
-
-const jetbrainsMono = localFont({
-  src: "../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2",
-  weight: "100 800",
-  variable: "--font-jetbrains-mono",
+const sometypeMono = localFont({
+  src: "../../node_modules/@fontsource-variable/sometype-mono/files/sometype-mono-latin-wght-normal.woff2",
+  weight: "400 700",
+  variable: "--font-sometype-mono",
   display: "swap",
 });
 
@@ -43,7 +45,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable}`}
+      className={`${darkerGrotesque.variable} ${golosText.variable} ${sometypeMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />

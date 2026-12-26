@@ -1,10 +1,10 @@
 import type { BenchmarkVariantId, BenchmarkVariantResult } from "@/lib/engine/benchmark";
 
-/** Operational legend labels for the 14-day benchmark chart. */
+/** One name per run, used in the figures, the chart and the tables. */
 export const BENCHMARK_SERIES_LABEL: Record<BenchmarkVariantId, string> = {
-  baseline: "Baseline: No System",
-  v1: "SI-TANGGAP v1: Crisis Lock",
-  v2: "SI-TANGGAP v2: Watch + Crisis Lock",
+  baseline: "Without SI-TANGGAP",
+  v1: "Limits at Crisis",
+  v2: "Limits from Watch",
 };
 
 interface BenchmarkDayReading {

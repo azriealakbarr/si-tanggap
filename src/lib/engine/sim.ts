@@ -543,7 +543,7 @@ function publishInfo(sim: SimulationState): void {
   addLog(
     sim,
     "info",
-    "Official Bulletin #1 published to Public Portal, WhatsApp, and Regency channels",
+    "First official bulletin published on the citizen page, WhatsApp and Regency channels",
   );
 }
 
@@ -556,7 +556,7 @@ function activatePosLock(sim: SimulationState, tier: "WATCH" | "CRISIS"): void {
   addLog(
     sim,
     "pos",
-    `Edge-AI Anti-Hoarding Lock pushed via MQTT to all ${sim.spbu.length} SPBUs (${tier} trigger)`,
+    `Plate limits switched on at all ${sim.spbu.length} stations (${tier === "CRISIS" ? "Crisis" : "Watch"})`,
   );
 }
 
@@ -564,7 +564,7 @@ function setStatus(sim: SimulationState, next: RegionStatus): void {
   const previous = sim.region.status;
   sim.region.status = next;
   sim.transitions.push({ t: sim.t, status: next });
-  addLog(sim, "status", `Regional status escalated/updated to ${next}`);
+  addLog(sim, "status", `Regional status is now ${next}`);
 
   if (STATUS_RANK[next] > STATUS_RANK[previous] && next !== "NORMAL") {
     if (sim.marks.watchAt === null) sim.marks.watchAt = sim.t;
@@ -581,7 +581,7 @@ function setStatus(sim: SimulationState, next: RegionStatus): void {
     };
 
     if (!sim.withSystem) return;
-    addLog(sim, "sla", `${next} recommendations dispatched to Pemda & Pertamina`);
+    addLog(sim, "sla", `${next === "CRISIS" ? "Crisis" : "Watch"} letter ready for the Regency to sign`);
 
     if (next === "WATCH" && sim.cfg.lockOnWatch) {
       activatePosLock(sim, "WATCH");
@@ -606,7 +606,7 @@ function setStatus(sim: SimulationState, next: RegionStatus): void {
     sim.sla = null;
     sim.sources = sim.sources.filter((source) => source.primary);
     for (const terminal of sim.terminals) terminal.divertKLday = 0;
-    addLog(sim, "status", "Crisis mode lifted automatically; governance report archived");
+    addLog(sim, "status", "Crisis over, limits lifted, report saved");
   }
 }
 
@@ -691,7 +691,7 @@ function requestDiversion(sim: SimulationState): void {
   addLog(
     sim,
     "supply",
-    `Cross-terminal bridging request (${deficitKLday} kL/day) sent to Pertamina Patra Niaga`,
+    `Request for ${deficitKLday} kL a day of extra fuel sent to Pertamina`,
   );
 }
 
@@ -715,8 +715,8 @@ export function approvePolicy(sim: SimulationState, itemIds?: string[]): boolean
     sim,
     "policy",
     status === "CRISIS"
-      ? "CRISIS directives approved; emergency circular issued within SLA"
-      : "WATCH directives approved; public bulletin & standby active",
+      ? "Regency signed the crisis letter"
+      : "Regency signed the watch letter",
   );
 
   if (items.includes("official-info")) publishInfo(sim);
@@ -749,7 +749,7 @@ export function approveDiversion(sim: SimulationState): boolean {
   addLog(
     sim,
     "supply",
-    "Pertamina approved bridging diversion; tanker fleet dispatched from Malang & Surabaya",
+    "Pertamina sent extra tankers from Malang and Surabaya",
   );
   return true;
 }
@@ -787,7 +787,7 @@ function clarifyHoaxes(sim: SimulationState): void {
     if (report.type !== "hoax" || report.clarifiedAt !== null) continue;
     if (sim.t - report.t < sim.cfg.scenario.hoaxClarifyHours) continue;
     report.clarifiedAt = sim.t;
-    addLog(sim, "clarify", "Official hoax clarification published on Public Portal");
+    addLog(sim, "clarify", "Hoax clarification published on the citizen page");
   }
 }
 
@@ -1074,7 +1074,7 @@ export function setCrisisQuota(sim: SimulationState, raw: QuotaConfig): boolean 
   addLog(
     sim,
     "pos",
-    `POS quota updated via MQTT (Motorcycle ${parsed.data.motorcycle}L / Car ${parsed.data.car}L / Commercial ${parsed.data.commercial}L)`,
+    `Daily limits sent to the pumps (Motorcycle ${parsed.data.motorcycle}L / Car ${parsed.data.car}L / Commercial ${parsed.data.commercial}L)`,
   );
   return true;
 }
@@ -1096,8 +1096,8 @@ export function setLockOnWatch(sim: SimulationState, enabled: boolean): void {
     sim,
     "pos",
     enabled
-      ? "Pre-emptive Lock on WATCH (v2) enabled via MQTT policy push"
-      : "Pre-emptive Lock on WATCH (v2) disabled; lock engages at CRISIS only",
+      ? "Limits now start at Watch"
+      : "Limits now start at Crisis only",
   );
   if (enabled && sim.withSystem && sim.region.status === "WATCH") {
     activatePosLock(sim, "WATCH");

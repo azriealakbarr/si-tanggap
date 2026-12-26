@@ -1,112 +1,68 @@
 "use client";
 
-import { CheckCircle2, Inbox, Truck } from "lucide-react";
 import { useWorkspace } from "@/components/shell/workspace-context";
-import { RoleGuardNotice } from "@/components/workspace/role-guard-notice";
-import { canRun } from "@/lib/access";
-import { formatSimClock } from "@/lib/telemetry/format";
+import { formatKL, formatSimClock } from "@/lib/telemetry/format";
 
 export function BridgingInbox() {
-  const { sim, role, commands, pending } = useWorkspace();
+  const { sim, commands, pending } = useWorkspace();
   const diversion = sim.diversion;
-  const allowed = canRun(role, "diversion.approve");
   const busy = pending === "diversion.approve";
+  const waiting = diversion?.approvedAt === null;
 
   return (
-    <section aria-labelledby="bridging-inbox-title" className="ws-sheet">
-      <div className="ws-sheet-header">
+    <section id="bridging" aria-labelledby="bridging-inbox-title" className="ws-sheet ws-sheet-pad">
+      <div className="flex items-start justify-between gap-3">
         <h2 id="bridging-inbox-title" className="ws-sheet-title">
-          Bridging Dispatch Inbox
+          Request for extra fuel
         </h2>
-        <span className="text-xs text-muted">
-          {diversion ? (diversion.approvedAt === null ? "1 pending" : "Dispatched") : "Empty"}
+        <span className={`tag ${waiting ? "bg-crisis-bg text-crisis-fg" : "bg-subtle"}`}>
+          {waiting ? "1 waiting" : diversion ? "Sent" : "None yet"}
         </span>
       </div>
 
       {!diversion ? (
-        <div className="ws-sheet-body flex items-start gap-3 text-sm text-muted">
-          <Inbox className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>No bridging request. Requests arrive with an approved Pemda CRISIS circular.</p>
-        </div>
+        <p className="mt-2 text-muted">A request arrives here once the Regency signs the crisis letter.</p>
       ) : (
         <>
-          <div className="ws-sheet-body flex flex-col gap-1 text-sm">
-            <p className="font-semibold">Cross-terminal bridging request · Jember Regency Govt</p>
-            <p className="text-muted">
-              Received {formatSimClock(diversion.requestedAt)} · deficit {diversion.deficitKLday} kL/day ·{" "}
-              {diversion.trucks} tanker rotations
-            </p>
-          </div>
-          <table className="data-table border-t border-line">
-            <thead>
-              <tr>
-                <th scope="col">Terminal</th>
-                <th scope="col" className="num">
-                  Allocation
-                </th>
-                <th scope="col" className="num">
-                  Reserve
-                </th>
-                <th scope="col" className="num">
-                  Lead time
-                </th>
-                <th scope="col" className="num">
-                  Cost premium
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {diversion.plan.map((item) => {
-                const reserve = sim.cfg.terminals.find((t) => t.id === item.terminalId)?.spareKLday ?? 0;
-                return (
-                  <tr key={item.terminalId}>
-                    <th scope="row" data-label="Terminal">
-                      {item.name}
-                    </th>
-                    <td data-label="Allocation" className="num tabular-nums">
-                      {item.kLday} kL/day
-                    </td>
-                    <td data-label="Reserve" className="num tabular-nums">
-                      {reserve} kL/day
-                    </td>
-                    <td data-label="Lead time" className="num tabular-nums">
-                      {item.leadHours} h
-                    </td>
-                    <td data-label="Cost premium" className="num tabular-nums">
-                      +{item.costPct}%
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          <div className="flex flex-col gap-3 border-t border-line px-5 py-3.5">
-            {diversion.approvedAt === null ? (
-              <>
-                {allowed ? null : <RoleGuardNotice action="diversion.approve" />}
-                <div>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-busy={busy}
-                    onClick={() => void commands.approveDiversion()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <Truck className="h-4 w-4" aria-hidden="true" />
-                    {busy ? "Dispatching Bridging Fleet" : "Approve & Dispatch Bridging Fleet"}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p className="inline-flex items-start gap-2 text-sm">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-normal-fg" aria-hidden="true" />
-                <span>
-                  <span className="font-semibold">Fleet dispatched {formatSimClock(diversion.approvedAt)}</span>
-                  <span className="text-muted">
-                    {" "}
-                    · {Math.round((diversion.approvedAt - diversion.requestedAt) * 60)} min after request
+          <p className="mt-2 text-muted">
+            From the Regency, {formatSimClock(diversion.requestedAt)}. Jember misses {formatKL(diversion.deficitKLday)} a
+            day, {diversion.trucks} tanker trips.
+          </p>
+          <ul className="mt-4 border-b border-line">
+            {diversion.plan.map((item) => {
+              const spare = sim.cfg.terminals.find((t) => t.id === item.terminalId)?.spareKLday ?? 0;
+              return (
+                <li key={item.terminalId} className="flex items-center justify-between gap-4 border-t border-line py-2.5">
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{item.name}</span>
+                    <span className="block text-sm text-muted">
+                      {item.leadHours} h away, costs {item.costPct}% more
+                    </span>
                   </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block font-semibold">{formatKL(item.kLday)} a day</span>
+                    <span className="block text-sm text-muted">of {formatKL(spare)} spare</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-4 grid gap-3">
+            {diversion.approvedAt === null ? (
+              <button
+                type="button"
+                disabled={busy}
+                aria-busy={busy}
+                onClick={() => void commands.approveDiversion()}
+                className="btn-primary min-h-12"
+              >
+                {busy ? "Sending tankers" : "Approve and send tankers"}
+              </button>
+            ) : (
+              <p>
+                <span className="font-semibold">Tankers sent {formatSimClock(diversion.approvedAt)}</span>
+                <span className="text-muted">
+                  , {Math.round((diversion.approvedAt - diversion.requestedAt) * 60)} min after the request.
                 </span>
               </p>
             )}

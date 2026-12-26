@@ -41,7 +41,7 @@ function Badge({
   const Icon = empty ? CircleSlash : TIER_ICON[tier];
   return (
     <span
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xs px-2.5 py-0.5 text-xs font-semibold"
       style={{
         backgroundColor: `var(--status-${tier}-bg)`,
         color: `var(--status-${tier}-fg)`,

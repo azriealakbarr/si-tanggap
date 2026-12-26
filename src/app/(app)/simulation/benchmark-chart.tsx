@@ -19,8 +19,8 @@ const VARIANT_STYLE: Record<BenchmarkVariantId, { color: string; dash?: string; 
 type Metric = "stockKL" | "queueMinutes";
 
 const PANELS: readonly { metric: Metric; title: string; unit: string }[] = [
-  { metric: "stockKL", title: "Regional SPBU stock", unit: "kL" },
-  { metric: "queueMinutes", title: "Regional queue estimate", unit: "min" },
+  { metric: "stockKL", title: "Fuel in all 41 stations", unit: "kL" },
+  { metric: "queueMinutes", title: "Average queue", unit: "min" },
 ];
 
 export function BenchmarkChart({
@@ -72,14 +72,14 @@ export function BenchmarkChart({
       captionId={captionId}
       legend={
         <ChartLegend
-          label="Benchmark series"
+          label="Runs"
           items={legend}
           toggles={{ visible, onToggle: toggle, controls: `${chartIds} ${captionId}` }}
         />
       }
       controls={
         <PointSelector
-          label="Benchmark day"
+          label="Day"
           controls={captionId}
           value={day}
           onChange={setDay}
@@ -88,19 +88,19 @@ export function BenchmarkChart({
       }
       caption={
         <>
-          <span className="font-semibold">Day {day} close</span>
+          <span className="font-semibold">At the end of day {day}</span>
           <table className="readout-table mt-2">
             <thead>
               <tr>
-                <th scope="col">Series</th>
+                <th scope="col">Run</th>
                 <th scope="col" className="num">
                   Stock (kL)
                 </th>
                 <th scope="col" className="num">
-                  Dry SPBUs
+                  Dry stations
                 </th>
                 <th scope="col" className="num">
-                  Unmet Demand (kL)
+                  Not served (kL)
                 </th>
               </tr>
             </thead>
@@ -158,7 +158,7 @@ export function BenchmarkChart({
                 xMax={hours}
                 yMax={niceCeiling(peak)}
                 series={series}
-                bands={[{ x0: disruption[0], x1: disruption[1], label: "Gumitir / Ketapang disruption" }]}
+                bands={[{ x0: disruption[0], x1: disruption[1], label: "Road closed" }]}
                 xTicks={dayTicks}
                 markers={markers}
                 selected={day}

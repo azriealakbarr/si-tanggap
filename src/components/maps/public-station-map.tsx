@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { PopoverButton } from "@/components/ui/popover-button";
 import type { PublicStationView } from "@/lib/engine/public";
 import type { RoadRoute } from "@/lib/routing/osrm";
 import { BasemapSwitcher, OfflineBasemapNote, type BasemapId } from "./basemaps";
@@ -15,7 +16,7 @@ const PublicStationCanvas = dynamic(() => import("./public-station-canvas"), {
   ),
 });
 
-/** Leaflet + OpenStreetMap station availability map for the Public Risk Portal. */
+/** Station availability map of the Citizens page; `children` caption the selected route. */
 export function PublicStationMap({
   stations,
   origin,
@@ -23,6 +24,7 @@ export function PublicStationMap({
   onSelect,
   route,
   queueLabel,
+  children,
 }: {
   stations: readonly PublicStationView[];
   origin: { name: string; lat: number; lng: number };
@@ -30,12 +32,12 @@ export function PublicStationMap({
   onSelect: (id: number) => void;
   route: RoadRoute | null;
   queueLabel: (minutes: number | null) => string;
+  children: ReactNode;
 }) {
   const [basemap, setBasemap] = useState<BasemapId>("street");
   const [offline, setOffline] = useState(false);
   return (
-    <div className="grid gap-2">
-      <BasemapSwitcher value={basemap} onChange={setBasemap} controls="public-station-map" />
+    <>
       <PublicStationCanvas
         stations={stations}
         origin={origin}
@@ -46,7 +48,15 @@ export function PublicStationMap({
         onOffline={setOffline}
         queueLabel={queueLabel}
       />
-      <OfflineBasemapNote offline={offline} />
-    </div>
+      <figcaption className="flex flex-col gap-x-6 gap-y-1 px-4 pb-1 pt-3 md:px-6 lg:min-h-24 lg:flex-row lg:items-center lg:px-3 lg:py-3">
+        {children}
+        <PopoverButton label="Map layers">
+          <BasemapSwitcher value={basemap} onChange={setBasemap} controls="public-station-map" />
+        </PopoverButton>
+      </figcaption>
+      <div className="px-4 md:px-6 lg:px-3">
+        <OfflineBasemapNote offline={offline} />
+      </div>
+    </>
   );
 }

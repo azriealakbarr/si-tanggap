@@ -1,23 +1,28 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Navigation } from "lucide-react";
-import { statusGlyphSvg } from "@/components/maps/status-glyph";
+import { SelectField } from "@/components/ui/select-field";
 import { PublicStationMap } from "@/components/maps/public-station-map";
 import { STOCK_CLASS_LABEL, StockClassBadge } from "@/components/status-badge";
 import type { CommuterOrigin, PublicStationView } from "@/lib/engine/public";
 import type { StockClass } from "@/lib/engine/types";
 import { fallbackRoadRoute, fetchRoadRoute, type LatLng, type RoadRoute } from "@/lib/routing/osrm";
+import { nearestShortlist } from "@/lib/telemetry/shortlist";
 import { formatNumber } from "@/lib/ui/format";
 
 const CLASSES: readonly StockClass[] = ["safe", "watch", "critical", "empty"];
-const NEAREST_COUNT = 8;
+const CLASS_TONE: Record<StockClass, string> = {
+  safe: "text-ink",
+  watch: "text-watch-fg",
+  critical: "text-crisis-fg",
+  empty: "text-ink",
+};
 
 function queueLabel(minutes: number | null): string {
-  if (minutes === null) return "Closed until next delivery";
-  if (minutes < 1) return "Under 1 min queue";
-  if (minutes >= 180) return "3h+ queue";
-  return `About ${formatNumber(minutes)} min queue`;
+  if (minutes === null) return "closed until the next delivery";
+  if (minutes < 1) return "under 1 min queue";
+  if (minutes >= 180) return "over 3 h queue";
+  return `about ${formatNumber(minutes)} min queue`;
 }
 
 /** Commuter road route to the selected station: offline geometry first, OSRM when reachable. */
@@ -77,7 +82,9 @@ export function StationAvailability({
   }, [stations]);
 
   const filtered = useMemo(() => stations.filter((s) => filter.has(s.klass)), [stations, filter]);
-  const listed = showAll ? filtered : filtered.slice(0, NEAREST_COUNT);
+  const shortlist = nearestShortlist(filtered);
+  const swappedIn = showAll ? undefined : shortlist.find((s, i) => s !== filtered[i]);
+  const listed = showAll ? filtered : shortlist;
   const selected = stations.find((s) => s.id === selectedId) ?? null;
   const route = useCommuterRoute(origin, selected);
 
@@ -91,127 +98,106 @@ export function StationAvailability({
   }
 
   return (
-    <section className="ws-sheet ws-sheet-pad" aria-labelledby="stations-title">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <section
+      className="ws-sheet map-public grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,31fr)_minmax(0,57fr)] lg:grid-rows-[auto_minmax(0,1fr)]"
+      aria-labelledby="stations-title"
+    >
+      <div className="px-4 pb-3 pt-5 md:px-6 md:pt-6">
         <h2 id="stations-title" className="ws-sheet-title">
-          Nearest Station Availability
+          Nearest stations
         </h2>
-        <label className="grid gap-1 text-xs font-medium text-muted">
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            Commuter origin
-          </span>
-          <select
-            className="ctl min-w-56"
-            value={origin.id}
-            onChange={(event) => onOriginChange(event.target.value)}
-            aria-controls="public-station-map"
-          >
-            {origins.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filter by availability">
-        {CLASSES.map((klass) => (
-          <button
-            key={klass}
-            type="button"
-            aria-pressed={filter.has(klass)}
-            onClick={() => toggle(klass)}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] border px-3 text-sm ${
-              filter.has(klass)
-                ? "border-[var(--border-strong)] bg-[var(--bg-surface)]"
-                : "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]"
-            }`}
-          >
-            <span className="inline-flex" dangerouslySetInnerHTML={{ __html: statusGlyphSvg(klass, 16) }} />
-            {STOCK_CLASS_LABEL[klass]}
-            <span className="tabular-nums text-[var(--text-muted)]">{counts[klass]}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div>
-          {listed.length === 0 ? (
-            <p className="rounded-[10px] bg-[var(--bg-subtle)] p-4 text-sm text-[var(--text-muted)]">
-              No stations match the selected availability filters.
-            </p>
-          ) : (
-            <ul className="divide-y divide-[var(--border-subtle)]">
-              {listed.map((s) => (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(s.id)}
-                    aria-pressed={s.id === selectedId}
-                    aria-controls="public-station-map commuter-route"
-                    className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-left ${
-                      s.id === selectedId ? "bg-[var(--accent-soft)]" : "hover:bg-[var(--bg-subtle)]"
-                    }`}
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{s.name}</span>
-                      <span className="block text-xs text-[var(--text-muted)]">
-                        {s.district} · {formatNumber(s.distanceKm, 1)} km direct · {queueLabel(s.queueMinutes)}
-                      </span>
-                    </span>
-                    <StockClassBadge klass={s.klass} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {filtered.length > NEAREST_COUNT ? (
+        <SelectField
+          className="mt-3.5 w-full"
+          value={origin.id}
+          onChange={onOriginChange}
+          aria-label="Start from"
+          aria-controls="public-station-map"
+          options={origins.map((o) => ({ value: o.id, label: `From ${o.name}` }))}
+        />
+        <div className="mt-1 flex flex-wrap gap-x-4" role="group" aria-label="Show stations by stock">
+          {CLASSES.map((klass) => (
             <button
+              key={klass}
               type="button"
-              className="btn-secondary mt-3 w-full"
-              onClick={() => setShowAll((v) => !v)}
-              aria-expanded={showAll}
+              aria-pressed={filter.has(klass)}
+              onClick={() => toggle(klass)}
+              className={`inline-flex min-h-11 items-center gap-1 text-sm hover:underline ${
+                !filter.has(klass) ? "text-muted line-through" : counts[klass] > 0 ? CLASS_TONE[klass] : "text-muted"
+              } ${counts[klass] > 0 ? "font-semibold" : ""}`}
             >
-              {showAll ? `Show nearest ${NEAREST_COUNT}` : `Show all ${filtered.length} stations`}
+              {STOCK_CLASS_LABEL[klass]} {counts[klass]}
             </button>
-          ) : null}
+          ))}
         </div>
+      </div>
 
-        <figure className="grid gap-2">
-          <PublicStationMap
-            stations={filtered}
-            origin={origin}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            route={route}
-            queueLabel={queueLabel}
-          />
-          <figcaption id="commuter-route" aria-live="polite" className="chart-readout">
+      <figure className="flex min-w-0 flex-col lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pr-3 lg:pt-3">
+        <PublicStationMap
+          stations={filtered}
+          origin={origin}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          route={route}
+          queueLabel={queueLabel}
+        >
+          <div id="commuter-route" aria-live="polite" className="min-w-0 flex-1">
             {selected && route ? (
               <>
-                <span className="flex flex-wrap items-center gap-2">
-                  <Navigation className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <span className="font-semibold">
-                    {origin.name} to {selected.name}
-                  </span>
-                  <StockClassBadge klass={selected.klass} />
-                </span>
-                <span className="mt-1 block tabular-nums">
-                  {formatNumber(route.distanceKm, 1)} km by road · about {formatNumber(Math.max(1, route.durationMin))} min
-                  driving · {queueLabel(selected.queueMinutes)}
-                </span>
-                <span className="mt-1 block text-xs text-muted">
-                  {route.source === "osrm" ? "Route: OSRM driving network" : "Route: East Java arterial road geometry"}.
-                  Categorical availability only; station tank volumes are not published.
-                </span>
+                <p className="text-lg font-semibold leading-snug">
+                  {origin.name} to {selected.name}
+                </p>
+                <p className="text-muted">
+                  {formatNumber(route.distanceKm, 1)} km by road, about{" "}
+                  {formatNumber(Math.max(1, route.durationMin))} min driving, {queueLabel(selected.queueMinutes)}
+                </p>
               </>
             ) : (
-              <span className="text-muted">No station selected · origin {origin.name}</span>
+              <p className="text-muted">Choose a station to see the road from {origin.name}.</p>
             )}
-          </figcaption>
-        </figure>
+          </div>
+          <p className="text-sm text-muted lg:w-56">
+            Route: {route?.source === "osrm" ? "OSRM" : "main roads of East Java"}. Status only, tank volumes are not
+            published.
+          </p>
+        </PublicStationMap>
+      </figure>
+
+      <div className="flex min-w-0 flex-col">
+        {listed.length === 0 ? (
+          <p className="border-t border-line p-6 text-muted">No station matches. Turn a stock level back on.</p>
+        ) : (
+          <ul className={showAll ? "max-h-[26rem] overflow-y-auto overscroll-contain" : undefined}>
+            {listed.map((s) => (
+              <li key={s.id} className="border-t border-line">
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(s.id)}
+                  aria-pressed={s.id === selectedId}
+                  aria-controls="public-station-map commuter-route"
+                  className={`flex min-h-16 w-full items-center justify-between gap-3 px-4 py-2 text-left md:px-6 ${
+                    s.id === selectedId ? "bg-accent-soft" : "hover:bg-subtle"
+                  }`}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{s.name}</span>
+                    <span className="block text-sm text-muted">
+                      {s === swappedIn ? "Nearest Safe: " : ""}
+                      {formatNumber(s.distanceKm, 1)} km, {queueLabel(s.queueMinutes)}
+                    </span>
+                  </span>
+                  <StockClassBadge klass={s.klass} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {filtered.length > shortlist.length ? (
+          <div className="border-t border-line px-4 py-1 md:px-6">
+            <button type="button" className="link-btn" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
+              {showAll ? "Nearest only" : `All ${filtered.length} stations`}
+            </button>
+          </div>
+        ) : null}
       </div>
     </section>
   );

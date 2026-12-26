@@ -83,6 +83,25 @@ describe("detection boxes", () => {
     expect(kinds("lane-exemption")).toEqual(["vehicle", "plate", "jerrycan", "exemption-letter"]);
   });
 
+  it("keeps every object of every lane picture inside the frame", () => {
+    const loaded = {
+      ...preset("lane-exemption").frame,
+      jerrycanDetected: true,
+      modifiedTankDetected: true,
+      officialExemptionLetter: true,
+    };
+    for (const visual of ["motorcycle", "sedan", "modified-tank", "commercial", "photo"] as const) {
+      const boxes = detectionBoxes(loaded, visual);
+      expect(boxes).toHaveLength(5);
+      for (const box of boxes) {
+        expect(Math.min(box.x, box.y)).toBeGreaterThanOrEqual(0);
+        expect(Math.min(box.w, box.h)).toBeGreaterThan(0);
+        expect(box.x + box.w).toBeLessThanOrEqual(FRAME_WIDTH);
+        expect(box.y + box.h).toBeLessThanOrEqual(FRAME_HEIGHT);
+      }
+    }
+  });
+
   it("maps frames to lane compositions", () => {
     expect(laneVisualFor(preset("lane-moto-jerrycan").frame)).toBe("motorcycle");
     expect(laneVisualFor(preset("lane-modified-tank").frame)).toBe("modified-tank");

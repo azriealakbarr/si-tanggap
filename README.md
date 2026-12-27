@@ -90,7 +90,7 @@ CI (`.github/workflows/ci.yml`) runs the same six steps on every push and pull r
 
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `NEXT_PUBLIC_DATA_MODE` | `api` | `api` uses `/api/v1/*` + SSE; `mock` runs the ledger in the browser (build-time) |
+| `NEXT_PUBLIC_DATA_MODE` | `api` (`mock` on Vercel) | `api` uses `/api/v1/*` + SSE; `mock` runs the ledger in the browser (build-time) |
 | `SITANGGAP_STATE_PATH` | `.sitanggap-state.json` | Persistent server state file (written atomically) |
 | `SITANGGAP_DATA_MODE` | unset | `memory` keeps server state in memory (set by Vitest) |
 

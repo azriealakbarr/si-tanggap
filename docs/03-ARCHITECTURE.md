@@ -14,5 +14,5 @@ SI-TANGGAP v2 strictly separates pure deterministic computation from UI renderin
   - Role Guard (`403 FORBIDDEN`) preventing unauthorized cross-agency actions (e.g., `PUBLIC` or `POS_OPERATOR` cannot approve Pemda CRISIS circulars or Pertamina bridging dispatch).
   - Server-Sent Events (`GET /api/v1/events`) broadcasting `sim.updated`, `policy.approved`, `diversion.approved`, `pos.evaluated`, `report.submitted`, and `demo.reset` to all open browser tabs.
 - **Dual-Mode Frontend Data Layer (`NEXT_PUBLIC_DATA_MODE=api|mock` — Stage 4):**
-  - Defaults to `api` mode against `/api/v1/*` with live `EventSource` sync.
+  - Defaults to `api` mode against `/api/v1/*` with live `EventSource` sync. Vercel builds default to `mock`, because serverless instances do not share the state file.
   - Preserves `mock` mode running the exact same TypeScript engine client-side so offline/static demos never fail.
